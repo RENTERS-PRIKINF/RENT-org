@@ -1,4 +1,4 @@
-package com.rent.rentsite.entity;
+package com.rent.rentsite.entity.enums;
 
 public enum PaymentType {
     rent,

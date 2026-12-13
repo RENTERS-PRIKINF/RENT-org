@@ -1,6 +1,9 @@
 package com.rent.rentsite.service;
 
 import com.rent.rentsite.entity.*;
+import com.rent.rentsite.entity.enums.FlatStatus;
+import com.rent.rentsite.entity.enums.PaymentDirection;
+import com.rent.rentsite.entity.enums.PaymentType;
 import com.rent.rentsite.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,40 +40,9 @@ public class PaymentService {
         );
         paymentRepository.save(payment);
 
-        if (flat.getStatus() == FlatStatus.AVAILABLE) {
-            flat.setStatus(FlatStatus.RENTED);
+        if (flat.getStatus() == FlatStatus.available) {
+            flat.setStatus(FlatStatus.rented);
             flatRepository.save(flat);
         }
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    public void registerInvalidPayment(Long rentId, BigDecimal negativeAmount) {
-        Payment payment = new Payment(
-                rentId,
-                negativeAmount,
-                PaymentType.penalty,
-                PaymentDirection.income,
-                "Штраф"
-        );
-        
-        paymentRepository.save(payment);
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    public void registerPaymentWithBusinessRollback(Long rentId, BigDecimal amount) {
-        boolean isValidRent = rentId != null && rentId > 0;
-
-        if (!isValidRent) {
-            throw new RuntimeException("Бизнес-ошибка: Неверный ID аренды. Транзакция будет откачена.");
-        }
-
-        Payment payment = new Payment(
-                rentId,
-                amount,
-                PaymentType.rent,
-                PaymentDirection.income,
-                "Оплата с бизнес-валидацией"
-        );
-        paymentRepository.save(payment);
     }
 }

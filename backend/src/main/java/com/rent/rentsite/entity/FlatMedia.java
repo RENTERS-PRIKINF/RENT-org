@@ -5,11 +5,15 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.rent.rentsite.entity.enums.MediaType;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "property_media")
+@Table(name = "flat_media")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,12 +26,13 @@ public class FlatMedia {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "flat_id", nullable = false)
-    private Flat flat;          // ← ВОТ ЭТО ПОЛЕ ДАЁТ getFlat()/setFlat()
+    private Flat flat;
 
     @Column(name = "file_url", nullable = false, length = 500)
     private String fileUrl;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "media_type", nullable = false, length = 16)
     private MediaType mediaType;
 

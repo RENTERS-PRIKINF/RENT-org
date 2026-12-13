@@ -1,7 +1,7 @@
 package com.rent.rentsite.service;
 
 import com.rent.rentsite.entity.Flat;
-import com.rent.rentsite.entity.FlatStatus;
+import com.rent.rentsite.entity.enums.FlatStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +50,7 @@ public class FlatService {
 
     public boolean canBeRented(Flat flat) {
         return validateFlat(flat).isEmpty()
-                && flat.getStatus() == FlatStatus.AVAILABLE;
+                && flat.getStatus() == FlatStatus.available;
     }
 
     public List<Flat> findAvailableFlats(List<Flat> flats) {

@@ -5,6 +5,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.rent.rentsite.entity.enums.FlatStatus;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -40,9 +44,9 @@ public class Flat {
     @Column(name = "cadastral_number", length = 25)
     private String cadastralNumber;
 
-    @Convert(converter = FlatStatusConverter.class)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "status", nullable = false)
-    private FlatStatus status = FlatStatus.AVAILABLE;
+    private FlatStatus status = FlatStatus.available;
 
     @Column(name = "description", length = 1000)
     private String description;
@@ -70,31 +74,7 @@ public class Flat {
         this.rooms = rooms;
         this.floor = floor;
         this.cadastralNumber = cadastralNumber;
-        this.status = status != null ? status : FlatStatus.AVAILABLE;
+        this.status = status != null ? status : FlatStatus.available;
         this.description = description;
-    }
-
-    public List<FlatMedia> getMedia() {
-        return List.copyOf(media);
-    }
-
-    public void addMedia(FlatMedia flatMedia) {
-        if (flatMedia == null) {
-            throw new IllegalArgumentException("Медиафайл не должен быть null.");
-        }
-        if (flatMedia.getFlat() != null && !flatMedia.getFlat().equals(this)) {
-            throw new IllegalArgumentException("Медиафайл уже привязан к другой квартире.");
-        }
-        if (media.contains(flatMedia)) {
-            return;
-        }
-        media.add(flatMedia);
-        flatMedia.setFlat(this);
-    }
-
-    public void removeMedia(FlatMedia flatMedia) {
-        if (media.remove(flatMedia)) {
-            flatMedia.setFlat(null);
-        }
     }
 }

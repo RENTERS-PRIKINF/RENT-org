@@ -95,8 +95,8 @@ ALTER TABLE ONLY public.notifications
 ALTER TABLE ONLY public.payments
     ADD CONSTRAINT payments_rent_id_fkey FOREIGN KEY (rent_id) REFERENCES public.rents(rent_id) ON DELETE CASCADE;
 
-ALTER TABLE ONLY public.property_media
-    ADD CONSTRAINT property_media_flat_id_fkey FOREIGN KEY (flat_id) REFERENCES public.flats(flat_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.flat_media
+    ADD CONSTRAINT flat_media_flat_id_fkey FOREIGN KEY (flat_id) REFERENCES public.flats(flat_id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.requests
     ADD CONSTRAINT requests_flat_id_fkey FOREIGN KEY (flat_id) REFERENCES public.flats(flat_id) ON DELETE CASCADE;
@@ -150,7 +150,7 @@ CREATE TRIGGER trg_requests_status_change BEFORE UPDATE ON public.requests FOR E
 -- Indexes (excluding redundant indexes)
 CREATE INDEX idx_amendments_rent ON public.rent_amendments USING btree (rent_id);
 
-CREATE INDEX idx_contracts_kind ON public.contracts USING btree (doc_type);
+CREATE INDEX idx_contracts_type ON public.contracts USING btree (doc_type);
 
 CREATE INDEX idx_flats_landlord ON public.flats USING btree (landlord_id);
 
@@ -182,7 +182,7 @@ CREATE INDEX idx_payments_rent ON public.payments USING btree (rent_id);
 
 CREATE INDEX idx_payments_type ON public.payments USING btree (type);
 
-CREATE INDEX idx_pmedia_flat ON public.property_media USING btree (flat_id);
+CREATE INDEX idx_pmedia_flat ON public.flat_media USING btree (flat_id);
 
 CREATE INDEX idx_readings_date ON public.meter_readings USING btree (reading_date);
 

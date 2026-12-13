@@ -7,6 +7,9 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import com.rent.rentsite.entity.enums.PaymentDirection;
+import com.rent.rentsite.entity.enums.PaymentType;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
