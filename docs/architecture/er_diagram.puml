@@ -1,171 +1,193 @@
-@startuml ER_Diagram
-!define primary_key(x) <b><u>x</u></b>
-!define foreign_key(x) <i><color:blue>x</color></i>
+@startuml
+hide circle
+skinparam linetype polyline
+skinparam classAttributeIconSize 0
+skinparam nodesep 25
+skinparam ranksep 60
+skinparam shadowing false
+skinparam defaultFontName "Sans"
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+skinparam ArrowFontSize 0
 
-title ER-диаграмма ИС учёта арендного жилья
-
-entity "users" as users {
-  primary_key(user_id) : BIGINT
-  --
-  role : ENUM('landlord','tenant')
-  email : VARCHAR UNIQUE
-  password_hash : VARCHAR
-  full_name : VARCHAR
-  phone : VARCHAR
+package "Users" {
+  class users {
+    + user_id : bigint <<PK>>
+    --
+    role : user_role
+    email : varchar(255)
+    password_hash : varchar(255)
+    full_name : varchar(255)
+    phone : varchar(15)
+    created_at : timestamptz
+  }
+  class landlords {
+    + landlord_id : bigint <<PK>>
+    --
+    user_id : bigint <<FK>>
+    company_name : varchar(255)
+    notes : text
+  }
+  class tenants {
+    + tenant_id : bigint <<PK>>
+    --
+    user_id : bigint <<FK>>
+    passport_data : varchar(255)
+    notes : text
+  }
 }
 
-entity "landlords (арендодатель)" as landlords {
-  primary_key(landlord_id) : BIGINT
-  --
-  user_id : BIGINT FK
-  company_name : VARCHAR
-  tax_id : VARCHAR
-  notes : TEXT
+users -down-> landlords
+users -down-> tenants
+
+package "Real Estate" {
+  class flats {
+    + flat_id : bigint <<PK>>
+    --
+    landlord_id : bigint <<FK>>
+    address : varchar(250)
+    area : double
+    rooms : int
+    floor : int
+    cadastral_number : varchar(25)
+    status : flat_status
+    description : varchar(1000)
+    created_at : timestamptz
+  }
+  class flat_media {
+    + media_id : bigint <<PK>>
+    --
+    flat_id : bigint <<FK>>
+    file_url : varchar(500)
+    media_type : media_type
+    created_at : timestamptz
+  }
 }
 
-entity "tenants (арендатор)" as tenants {
-  primary_key(tenant_id) : BIGINT
-  --
-  user_id : BIGINT FK
-  passport_data : VARCHAR
-  notes : TEXT
+landlords -right-> flats
+flats -down-> flat_media
+
+package "Contracts" {
+  class contract_templates {
+    + template_id : bigint <<PK>>
+    --
+    name : varchar(255)
+    type : doc_type
+    file_url : varchar(500)
+    owner_id : bigint <<FK>>
+    version : int
+    created_at : timestamptz
+  }
+  class contracts {
+    + contract_id : bigint <<PK>>
+    --
+    name : varchar(255)
+    doc_type : doc_type
+    file_url : varchar(500)
+    is_active : boolean
+    created_at : timestamptz
+  }
 }
 
-entity "flats (квартира)" as flats {
-  primary_key(flat_id) : BIGINT
-  --
-  landlord_id : BIGINT FK
-  address : VARCHAR
-  area : DECIMAL
-  rooms : INT
-  floor : INT
-  cadastral_number : VARCHAR
-  status : ENUM('free','rented','repair','booked')
-  description : TEXT
-  created_at : TIMESTAMP
+package "Rents" {
+  class rents {
+    + rent_id : bigint <<PK>>
+    --
+    flat_id : bigint <<FK>>
+    tenant_id : bigint <<FK>>
+    contract_id : bigint <<FK>>
+    handover_act_id : bigint <<FK>>
+    return_act_id : bigint <<FK>>
+    start_at : timestamptz
+    end_at : timestamptz
+    rent_amount : numeric(15,2)
+    deposit_amount : numeric(15,2)
+    status : rent_status
+    rent_period : rent_period
+  }
+  class rent_amendments {
+    + amendment_id : bigint <<PK>>
+    --
+    rent_id : bigint <<FK>>
+    contract_id : bigint <<FK>>
+    change_date : date
+    description : text
+  }
 }
 
-entity "property_media (фото, видео)" as pmedia {
-  primary_key(media_id) : BIGINT
-  --
-  flat_id : BIGINT FK
-  file_url : VARCHAR
-  media_type : ENUM('picture','video')
+flats   -down-> rents
+tenants -right-> rents
+contracts -down-> rents
+rents -down-> rent_amendments
+
+package "Payments" {
+  class payments {
+    + payment_id : bigint <<PK>>
+    --
+    rent_id : bigint <<FK>>
+    payment_date : date
+    amount : numeric(15,2)
+    type : payment_type
+    direction : payment_direction
+    comment : text
+  }
 }
 
-entity "contracts (подписанные документы)" as contracts {
-  primary_key(contract_id) : BIGINT
-  --
-  name : VARCHAR
-  doc_kind : ENUM('lease','act_handover','act_return','amendment')
-  file_url : VARCHAR
-  is_active : BOOLEAN
-  created_at : TIMESTAMP
+rents -down-> payments
+
+package "Meters" {
+  class meters {
+    + meter_id : bigint <<PK>>
+    --
+    flat_id : bigint <<FK>>
+    meter_type : meter_type
+    serial_number : varchar(100)
+    verification_date : date
+  }
+  class meter_readings {
+    + reading_id : bigint <<PK>>
+    --
+    meter_id : bigint <<FK>>
+    reading_date : date
+    value : numeric(15,3)
+    photo_url : varchar(500)
+    entered_by : bigint <<FK>>
+  }
 }
 
-entity "contract_templates (просто шаблоны)" as templates {
-  primary_key(template_id) : BIGINT
-  --
-  name : VARCHAR
-  type : ENUM('lease','act_handover','act_return','amendment')
-  file_url : VARCHAR
-  version : INT
-  created_at : TIMESTAMP
+flats   -left-> meters
+meters  -down-> meter_readings
+users   -down-> meter_readings
+
+package "Requests" {
+  class requests {
+    + request_id : bigint <<PK>>
+    --
+    flat_id : bigint <<FK>>
+    tenant_id : bigint <<FK>>
+    created_at : timestamptz
+    description : text
+    status : request_status
+    resolved_at : timestamptz
+  }
 }
 
-entity "leases (данные об аренде квартиры)" as leases {
-  primary_key(lease_id) : BIGINT
-  --
-  flat_id : BIGINT FK
-  tenant_id : BIGINT FK
-  contract_id : BIGINT FK
-  handover_act_id : BIGINT FK
-  return_act_id : BIGINT FK
-  start_date : DATE
-  end_date : DATE
-  rent_amount : DECIMAL
-  deposit_amount : DECIMAL
-  status : ENUM('active','finished','terminated')
+flats   -right-> requests
+tenants -down-> requests
+
+package "Notifications" {
+  class notifications {
+    + notification_id : bigint <<PK>>
+    --
+    user_id : bigint <<FK>>
+    type : notification_type
+    message : text
+    scheduled_at : timestamptz
+    sent_at : timestamptz
+    status : notification_status
+  }
 }
 
-entity "lease_amendments (доп соглашения)" as amendments {
-  primary_key(amendment_id) : BIGINT
-  --
-  lease_id : BIGINT FK
-  contract_id : BIGINT FK
-  change_date : DATE
-  description : TEXT
-}
-
-entity "payments (расходы по квартире)" as payments {
-  primary_key(payment_id) : BIGINT
-  --
-  lease_id : BIGINT FK
-  payment_date : DATE
-  amount : DECIMAL
-  type : ENUM('rent','deposit','deposit_return','repair','penalty','other')
-  ' если income то деньги получает арендодатель, если expanse то это его траты
-  direction : ENUM('income','expense')   
-  comment : TEXT
-}
-
-entity "meters (счетчики)" as meters {
-  primary_key(meter_id) : BIGINT
-  --
-  flat_id : BIGINT FK
-  meter_type : ENUM('electricity','water_cold','water_hot','gas')
-  serial_number : VARCHAR
-  verification_date : DATE
-}
-
-entity "meter_readings (показания счетчиков)" as readings {
-  primary_key(reading_id) : BIGINT
-  --
-  meter_id : BIGINT FK
-  reading_date : DATE
-  value : DECIMAL
-  photo_url : VARCHAR
-  entered_by : BIGINT FK
-}
-
-entity "requests (заявки от арендатора)" as requests {
-  primary_key(request_id) : BIGINT
-  --
-  flat_id : BIGINT FK
-  tenant_id : BIGINT FK
-  created_at : TIMESTAMP
-  description : TEXT
-  status : ENUM('new','in_progress','done','rejected')
-  resolved_at : TIMESTAMP
-}
-
-entity "notifications" as notifications {
-  primary_key(notification_id) : BIGINT
-  --
-  user_id : BIGINT FK
-  type : ENUM('payment','contract','meter','inspection')
-  message : TEXT
-  scheduled_at : TIMESTAMP
-  sent_at : TIMESTAMP
-  status : ENUM('pending','sent','failed')
-}
-
-' === Связи ===
-users ||--o| landlords
-users ||--o| tenants
-landlords ||--o{ flats : "владеет"
-flats ||--o{ pmedia : "имеет медиа"
-flats ||--o{ meters : "счётчик квартиры"
-flats ||--o{ leases : "сдаётся по договору"
-tenants ||--o{ leases : "арендует"
-leases ||--o| contracts : "подписанный договор"
-leases ||--o{ amendments : "имеет допсоглашения"
-leases ||--o{ payments : "платежи по квартире с данным договором"
-amendments ||--o| contracts : "подписанное допсоглашение"
-meters ||--o{ readings : "имеет показания"
-users ||--o{ readings : "вносит показания(юзер потому что показания могут внести оба)"
-flats ||--o{ requests : "имеет заявки"
-tenants ||--o{ requests : "подаёт заявки"
-users ||--o{ notifications : "получает уведомления"
+users -right-> notifications
 
 @enduml
