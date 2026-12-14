@@ -1,11 +1,14 @@
 package com.rent.rentsite.entity;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.rent.rentsite.entity.enums.FlatStatus;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -15,7 +18,7 @@ import java.util.List;
 @Table(name = "flats")
 @Getter
 @Setter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor
 public class Flat {
 
     @Id
@@ -25,7 +28,7 @@ public class Flat {
 
     @Column(name = "landlord_id", nullable = false)
     private Long landlordId;
-    
+
     @Column(name = "address", nullable = false, length = 250)
     private String address;
 
@@ -41,9 +44,9 @@ public class Flat {
     @Column(name = "cadastral_number", length = 25)
     private String cadastralNumber;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 32)
-    private FlatStatus status = FlatStatus.AVAILABLE;
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "status", nullable = false)
+    private FlatStatus status = FlatStatus.available;
 
     @Column(name = "description", length = 1000)
     private String description;
@@ -71,31 +74,7 @@ public class Flat {
         this.rooms = rooms;
         this.floor = floor;
         this.cadastralNumber = cadastralNumber;
-        this.status = status != null ? status : FlatStatus.AVAILABLE;
+        this.status = status != null ? status : FlatStatus.available;
         this.description = description;
-    }
-
-    public List<FlatMedia> getMedia() {
-        return List.copyOf(media);
-    }
-
-    public void addMedia(FlatMedia flatMedia) {
-        if (flatMedia == null) {
-            throw new IllegalArgumentException("Медиафайл не должен быть null.");
-        }
-        if (flatMedia.getFlat() != null && !flatMedia.getFlat().equals(this)) {
-            throw new IllegalArgumentException("Медиафайл уже привязан к другой квартире.");
-        }
-        if (media.contains(flatMedia)) {
-            return;
-        }
-        media.add(flatMedia);
-        flatMedia.setFlat(this);
-    }
-
-    public void removeMedia(FlatMedia flatMedia) {
-        if (media.remove(flatMedia)) {
-            flatMedia.setFlat(null);
-        }
     }
 }

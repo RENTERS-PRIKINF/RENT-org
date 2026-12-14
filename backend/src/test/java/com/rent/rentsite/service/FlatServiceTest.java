@@ -1,7 +1,8 @@
 package com.rent.rentsite.service;
 
 import com.rent.rentsite.entity.Flat;
-import com.rent.rentsite.entity.FlatStatus;
+import com.rent.rentsite.entity.enums.FlatStatus;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -24,7 +25,7 @@ class FlatServiceTest {
                 2,
                 3,
                 "12345678901234567890",
-                FlatStatus.AVAILABLE,
+                FlatStatus.available,
                 "Описание квартиры"
         );
     }
@@ -237,7 +238,7 @@ class FlatServiceTest {
     @EnumSource(
             value = FlatStatus.class,
             mode = EnumSource.Mode.EXCLUDE,
-            names = {"AVAILABLE"}
+            names = {"available"}
     )
     void canBeRented_shouldReturnFalse_whenFlatIsNotAvailable(
             FlatStatus status
@@ -272,7 +273,7 @@ class FlatServiceTest {
         Flat availableFlat = createValidFlat();
 
         Flat rentedFlat = createValidFlat();
-        rentedFlat.setStatus(FlatStatus.RENTED);
+        rentedFlat.setStatus(FlatStatus.rented);
 
         Flat invalidFlat = createValidFlat();
         invalidFlat.setArea(0.0);
@@ -297,7 +298,7 @@ class FlatServiceTest {
     @Test
     void findAvailableFlats_shouldReturnEmptyList_whenNoFlatsAreAvailable() {
         Flat rentedFlat = createValidFlat();
-        rentedFlat.setStatus(FlatStatus.RENTED);
+        rentedFlat.setStatus(FlatStatus.rented);
 
         Flat invalidFlat = createValidFlat();
         invalidFlat.setRooms(0);
@@ -338,7 +339,7 @@ class FlatServiceTest {
     @Test
     void changeStatus_shouldThrowException_whenFlatIsNull() {
         assertThatThrownBy(
-                () -> flatService.changeStatus(null, FlatStatus.RENTED)
+                () -> flatService.changeStatus(null, FlatStatus.rented)
         )
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("Квартира не должна быть null.");
@@ -352,6 +353,6 @@ class FlatServiceTest {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("Новый статус не должен быть null.");
 
-        assertThat(flat.getStatus()).isEqualTo(FlatStatus.AVAILABLE);
+        assertThat(flat.getStatus()).isEqualTo(FlatStatus.available);
     }
 }

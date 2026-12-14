@@ -103,8 +103,8 @@ VALUES
     (3, 2, '2026-11-01', 87.500, NULL, 3),
     (4, 3, '2026-11-01', 520.000, NULL, 4);
 
--- 8. Property media
-INSERT INTO public.property_media
+-- 8. flat media
+INSERT INTO public.flat_media
     (media_id, flat_id, file_url, media_type)
 OVERRIDING SYSTEM VALUE
 VALUES
@@ -146,6 +146,6 @@ SELECT setval(pg_get_serial_sequence('public.rent_amendments', 'amendment_id'), 
 SELECT setval(pg_get_serial_sequence('public.payments', 'payment_id'), (SELECT MAX(payment_id) FROM public.payments));
 SELECT setval(pg_get_serial_sequence('public.meters', 'meter_id'), (SELECT MAX(meter_id) FROM public.meters));
 SELECT setval(pg_get_serial_sequence('public.meter_readings', 'reading_id'), (SELECT MAX(reading_id) FROM public.meter_readings));
-SELECT setval(pg_get_serial_sequence('public.property_media', 'media_id'), (SELECT MAX(media_id) FROM public.property_media));
+SELECT setval(pg_get_serial_sequence('public.flat_media', 'media_id'), (SELECT MAX(media_id) FROM public.flat_media));
 SELECT setval(pg_get_serial_sequence('public.requests', 'request_id'), (SELECT MAX(request_id) FROM public.requests));
 SELECT setval(pg_get_serial_sequence('public.notifications', 'notification_id'), (SELECT MAX(notification_id) FROM public.notifications));

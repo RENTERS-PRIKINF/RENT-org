@@ -191,13 +191,13 @@ CREATE TABLE public.payments (
     CONSTRAINT payments_pkey PRIMARY KEY (payment_id)
 );
 
-CREATE TABLE public.property_media (
+CREATE TABLE public.flat_media (
     media_id bigint NOT NULL,
     flat_id bigint NOT NULL,
     file_url character varying(500) NOT NULL,
     media_type public.media_type NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT property_media_pkey PRIMARY KEY (media_id)
+    CONSTRAINT flat_media_pkey PRIMARY KEY (media_id)
 );
 
 CREATE TABLE public.requests (
@@ -303,8 +303,8 @@ ALTER TABLE public.payments ALTER COLUMN payment_id ADD GENERATED ALWAYS AS IDEN
     CACHE 1
 );
 
-ALTER TABLE public.property_media ALTER COLUMN media_id ADD GENERATED ALWAYS AS IDENTITY (
-    SEQUENCE NAME public.property_media_media_id_seq1
+ALTER TABLE public.flat_media ALTER COLUMN media_id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.flat_media_media_id_seq1
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
