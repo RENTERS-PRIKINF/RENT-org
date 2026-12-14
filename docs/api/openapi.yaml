@@ -1,0 +1,5138 @@
+openapi: 3.0.3
+info:
+  title: RENT API
+  version: 1.0.0
+  description:
+    Проектный REST-контракт системы учёта аренды недвижимости. На этапах 1–2 реализована спецификация,
+    а не работающий backend. Авторизация Bearer JWT будет реализована на этапе 3.
+servers:
+  - url: http://localhost:8080
+    description: Планируемый Spring Boot API (после этапа 3)
+  - url: http://localhost:4010
+    description: Локальный mock-сервер Prism (этап 2)
+tags:
+  - name: Users
+    description: Ресурс users
+  - name: Landlords
+    description: Ресурс landlords
+  - name: Tenants
+    description: Ресурс tenants
+  - name: Flats
+    description: Ресурс flats
+  - name: FlatMedia
+    description: Ресурс flat_media
+  - name: ContractTemplates
+    description: Ресурс contract_templates
+  - name: Contracts
+    description: Ресурс contracts
+  - name: Rents
+    description: Ресурс rents
+  - name: RentAmendments
+    description: Ресурс rent_amendments
+  - name: Payments
+    description: Ресурс payments
+  - name: Meters
+    description: Ресурс meters
+  - name: MeterReadings
+    description: Ресурс meter_readings
+  - name: Requests
+    description: Ресурс requests
+  - name: Notifications
+    description: Ресурс notifications
+security:
+  - bearerAuth: []
+paths:
+  /api/users:
+    get:
+      tags:
+        - Users
+      operationId: listUsers
+      summary: Получить список users
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: role
+          in: query
+          required: false
+          description: Фильтрация по role (точное совпадение)
+          schema:
+            type: string
+            enum: &id015
+              - landlord
+              - tenant
+        - name: email
+          in: query
+          required: false
+          description: Фильтрация по email (точное совпадение)
+          schema:
+            type: string
+            maxLength: 255
+            format: email
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsersPage"
+              example:
+                items:
+                  - user_id: 1
+                    role: landlord
+                    email: test@example.org
+                    full_name: Иван Иванов
+                    created_at: "2026-12-14T10:00:00Z"
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Users
+      operationId: createUsers
+      summary: Создать users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UsersCreate"
+            example: &id016
+              role: landlord
+              email: test@example.org
+              full_name: Иван Иванов
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Users"
+              example:
+                user_id: 1
+                role: landlord
+                email: test@example.org
+                full_name: Иван Иванов
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/users/{id}:
+    get:
+      tags:
+        - Users
+      operationId: getUsers
+      summary: Получить users по ID
+      parameters:
+        - &id001
+          name: id
+          in: path
+          required: true
+          description: Идентификатор user_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Users"
+              example:
+                user_id: 1
+                role: landlord
+                email: test@example.org
+                full_name: Иван Иванов
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Users
+      operationId: replaceUsers
+      summary: Полностью заменить users
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UsersReplace"
+            example: &id019
+              role: landlord
+              email: test@example.org
+              full_name: Иван Иванов
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Users"
+              example:
+                user_id: 1
+                role: landlord
+                email: test@example.org
+                full_name: Иван Иванов
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Users
+      operationId: patchUsers
+      summary: Частично изменить users
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UsersPatch"
+            example: &id020
+              role: landlord
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Users"
+              example:
+                user_id: 1
+                role: landlord
+                email: test@example.org
+                full_name: Иван Иванов
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Users
+      operationId: deleteUsers
+      summary: Удалить users
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id001
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/landlords:
+    get:
+      tags:
+        - Landlords
+      operationId: listLandlords
+      summary: Получить список landlords
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: user_id
+          in: query
+          required: false
+          description: Фильтрация по user_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LandlordsPage"
+              example:
+                items:
+                  - landlord_id: 1
+                    user_id: 1
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Landlords
+      operationId: createLandlords
+      summary: Создать landlords
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LandlordsCreate"
+            example: &id021
+              user_id: 1
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Landlords"
+              example:
+                landlord_id: 1
+                user_id: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/landlords/{id}:
+    get:
+      tags:
+        - Landlords
+      operationId: getLandlords
+      summary: Получить landlords по ID
+      parameters:
+        - &id002
+          name: id
+          in: path
+          required: true
+          description: Идентификатор landlord_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Landlords"
+              example:
+                landlord_id: 1
+                user_id: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Landlords
+      operationId: replaceLandlords
+      summary: Полностью заменить landlords
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LandlordsReplace"
+            example: &id024
+              user_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Landlords"
+              example:
+                landlord_id: 1
+                user_id: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Landlords
+      operationId: patchLandlords
+      summary: Частично изменить landlords
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LandlordsPatch"
+            example: &id025
+              user_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Landlords"
+              example:
+                landlord_id: 1
+                user_id: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Landlords
+      operationId: deleteLandlords
+      summary: Удалить landlords
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id002
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/tenants:
+    get:
+      tags:
+        - Tenants
+      operationId: listTenants
+      summary: Получить список tenants
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: user_id
+          in: query
+          required: false
+          description: Фильтрация по user_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantsPage"
+              example:
+                items:
+                  - tenant_id: 1
+                    user_id: 1
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Tenants
+      operationId: createTenants
+      summary: Создать tenants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantsCreate"
+            example: &id026
+              user_id: 1
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenants"
+              example:
+                tenant_id: 1
+                user_id: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/tenants/{id}:
+    get:
+      tags:
+        - Tenants
+      operationId: getTenants
+      summary: Получить tenants по ID
+      parameters:
+        - &id003
+          name: id
+          in: path
+          required: true
+          description: Идентификатор tenant_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenants"
+              example:
+                tenant_id: 1
+                user_id: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Tenants
+      operationId: replaceTenants
+      summary: Полностью заменить tenants
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantsReplace"
+            example: &id029
+              user_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenants"
+              example:
+                tenant_id: 1
+                user_id: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Tenants
+      operationId: patchTenants
+      summary: Частично изменить tenants
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantsPatch"
+            example: &id030
+              user_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tenants"
+              example:
+                tenant_id: 1
+                user_id: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Tenants
+      operationId: deleteTenants
+      summary: Удалить tenants
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id003
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flats:
+    get:
+      tags:
+        - Flats
+      operationId: listFlats
+      summary: Получить список flats
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: landlord_id
+          in: query
+          required: false
+          description: Фильтрация по landlord_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: status
+          in: query
+          required: false
+          description: Фильтрация по status (точное совпадение)
+          schema:
+            type: string
+            enum: &id031
+              - available
+              - rented
+              - renovation
+              - booked
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatsPage"
+              example:
+                items:
+                  - flat_id: 1
+                    landlord_id: 1
+                    address: ул. Ленина, 1
+                    area: 45.5
+                    rooms: 2
+                    status: available
+                    created_at: "2026-12-14T10:00:00Z"
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Flats
+      operationId: createFlats
+      summary: Создать flats
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatsCreate"
+            example: &id032
+              landlord_id: 1
+              address: ул. Ленина, 1
+              area: 45.5
+              rooms: 1
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Flats"
+              example:
+                flat_id: 1
+                landlord_id: 1
+                address: ул. Ленина, 1
+                area: 45.5
+                rooms: 2
+                status: available
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flats/{id}:
+    get:
+      tags:
+        - Flats
+      operationId: getFlats
+      summary: Получить flats по ID
+      parameters:
+        - &id004
+          name: id
+          in: path
+          required: true
+          description: Идентификатор flat_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Flats"
+              example:
+                flat_id: 1
+                landlord_id: 1
+                address: ул. Ленина, 1
+                area: 45.5
+                rooms: 2
+                status: available
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Flats
+      operationId: replaceFlats
+      summary: Полностью заменить flats
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatsReplace"
+            example: &id035
+              landlord_id: 1
+              address: ул. Ленина, 1
+              area: 45.5
+              rooms: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Flats"
+              example:
+                flat_id: 1
+                landlord_id: 1
+                address: ул. Ленина, 1
+                area: 45.5
+                rooms: 2
+                status: available
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Flats
+      operationId: patchFlats
+      summary: Частично изменить flats
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatsPatch"
+            example: &id036
+              landlord_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Flats"
+              example:
+                flat_id: 1
+                landlord_id: 1
+                address: ул. Ленина, 1
+                area: 45.5
+                rooms: 2
+                status: available
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Flats
+      operationId: deleteFlats
+      summary: Удалить flats
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id004
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flat-media:
+    get:
+      tags:
+        - FlatMedia
+      operationId: listFlatMedia
+      summary: Получить список flat_media
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: flat_id
+          in: query
+          required: false
+          description: Фильтрация по flat_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatMediaPage"
+              example:
+                items:
+                  - media_id: 1
+                    flat_id: 1
+                    file_url: https://example.org/file.pdf
+                    media_type: picture
+                    created_at: "2026-12-14T10:00:00Z"
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - FlatMedia
+      operationId: createFlatMedia
+      summary: Создать flat_media
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatMediaCreate"
+            example: &id038
+              flat_id: 1
+              file_url: https://example.org/file.pdf
+              media_type: picture
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatMedia"
+              example:
+                media_id: 1
+                flat_id: 1
+                file_url: https://example.org/file.pdf
+                media_type: picture
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flat-media/{id}:
+    get:
+      tags:
+        - FlatMedia
+      operationId: getFlatMedia
+      summary: Получить flat_media по ID
+      parameters:
+        - &id005
+          name: id
+          in: path
+          required: true
+          description: Идентификатор media_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatMedia"
+              example:
+                media_id: 1
+                flat_id: 1
+                file_url: https://example.org/file.pdf
+                media_type: picture
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - FlatMedia
+      operationId: replaceFlatMedia
+      summary: Полностью заменить flat_media
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatMediaReplace"
+            example: &id041
+              flat_id: 1
+              file_url: https://example.org/file.pdf
+              media_type: picture
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatMedia"
+              example:
+                media_id: 1
+                flat_id: 1
+                file_url: https://example.org/file.pdf
+                media_type: picture
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - FlatMedia
+      operationId: patchFlatMedia
+      summary: Частично изменить flat_media
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatMediaPatch"
+            example: &id042
+              flat_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatMedia"
+              example:
+                media_id: 1
+                flat_id: 1
+                file_url: https://example.org/file.pdf
+                media_type: picture
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - FlatMedia
+      operationId: deleteFlatMedia
+      summary: Удалить flat_media
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id005
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/contract-templates:
+    get:
+      tags:
+        - ContractTemplates
+      operationId: listContractTemplates
+      summary: Получить список contract_templates
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: type
+          in: query
+          required: false
+          description: Фильтрация по type (точное совпадение)
+          schema:
+            type: string
+            enum: &id043
+              - rent
+              - act_handover
+              - act_return
+              - amendment
+        - name: owner_id
+          in: query
+          required: false
+          description: Фильтрация по owner_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractTemplatesPage"
+              example:
+                items:
+                  - template_id: 1
+                    name: Название
+                    type: rent
+                    file_url: https://example.org/file.pdf
+                    version: 1
+                    created_at: "2026-12-14T10:00:00Z"
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - ContractTemplates
+      operationId: createContractTemplates
+      summary: Создать contract_templates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractTemplatesCreate"
+            example: &id044
+              name: Название
+              type: rent
+              file_url: https://example.org/file.pdf
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractTemplates"
+              example:
+                template_id: 1
+                name: Название
+                type: rent
+                file_url: https://example.org/file.pdf
+                version: 1
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/contract-templates/{id}:
+    get:
+      tags:
+        - ContractTemplates
+      operationId: getContractTemplates
+      summary: Получить contract_templates по ID
+      parameters:
+        - &id006
+          name: id
+          in: path
+          required: true
+          description: Идентификатор template_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractTemplates"
+              example:
+                template_id: 1
+                name: Название
+                type: rent
+                file_url: https://example.org/file.pdf
+                version: 1
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - ContractTemplates
+      operationId: replaceContractTemplates
+      summary: Полностью заменить contract_templates
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractTemplatesReplace"
+            example: &id047
+              name: Название
+              type: rent
+              file_url: https://example.org/file.pdf
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractTemplates"
+              example:
+                template_id: 1
+                name: Название
+                type: rent
+                file_url: https://example.org/file.pdf
+                version: 1
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - ContractTemplates
+      operationId: patchContractTemplates
+      summary: Частично изменить contract_templates
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractTemplatesPatch"
+            example: &id048
+              name: Название
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractTemplates"
+              example:
+                template_id: 1
+                name: Название
+                type: rent
+                file_url: https://example.org/file.pdf
+                version: 1
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - ContractTemplates
+      operationId: deleteContractTemplates
+      summary: Удалить contract_templates
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id006
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/contracts:
+    get:
+      tags:
+        - Contracts
+      operationId: listContracts
+      summary: Получить список contracts
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractsPage"
+              example:
+                items:
+                  - contract_id: 1
+                    name: Название
+                    doc_type: rent
+                    file_url: https://example.org/file.pdf
+                    is_active: true
+                    created_at: "2026-12-14T10:00:00Z"
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Contracts
+      operationId: createContracts
+      summary: Создать contracts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractsCreate"
+            example: &id049
+              name: Название
+              doc_type: rent
+              file_url: https://example.org/file.pdf
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contracts"
+              example:
+                contract_id: 1
+                name: Название
+                doc_type: rent
+                file_url: https://example.org/file.pdf
+                is_active: true
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/contracts/{id}:
+    get:
+      tags:
+        - Contracts
+      operationId: getContracts
+      summary: Получить contracts по ID
+      parameters:
+        - &id007
+          name: id
+          in: path
+          required: true
+          description: Идентификатор contract_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contracts"
+              example:
+                contract_id: 1
+                name: Название
+                doc_type: rent
+                file_url: https://example.org/file.pdf
+                is_active: true
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Contracts
+      operationId: replaceContracts
+      summary: Полностью заменить contracts
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractsReplace"
+            example: &id052
+              name: Название
+              doc_type: rent
+              file_url: https://example.org/file.pdf
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contracts"
+              example:
+                contract_id: 1
+                name: Название
+                doc_type: rent
+                file_url: https://example.org/file.pdf
+                is_active: true
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Contracts
+      operationId: patchContracts
+      summary: Частично изменить contracts
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractsPatch"
+            example: &id053
+              name: Название
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contracts"
+              example:
+                contract_id: 1
+                name: Название
+                doc_type: rent
+                file_url: https://example.org/file.pdf
+                is_active: true
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Contracts
+      operationId: deleteContracts
+      summary: Удалить contracts
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id007
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/rents:
+    get:
+      tags:
+        - Rents
+      operationId: listRents
+      summary: Получить список rents
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: flat_id
+          in: query
+          required: false
+          description: Фильтрация по flat_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: tenant_id
+          in: query
+          required: false
+          description: Фильтрация по tenant_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: contract_id
+          in: query
+          required: false
+          description: Фильтрация по contract_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: status
+          in: query
+          required: false
+          description: Фильтрация по status (точное совпадение)
+          schema:
+            type: string
+            enum: &id054
+              - active
+              - finished
+              - terminated
+              - pending
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentsPage"
+              example:
+                items:
+                  - rent_id: 1
+                    flat_id: 1
+                    tenant_id: 1
+                    start_at: "2026-12-14T10:00:00Z"
+                    end_at: "2026-12-14T10:00:00Z"
+                    rent_amount: 45.5
+                    status: active
+                    rent_period: hourly
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Rents
+      operationId: createRents
+      summary: Создать rents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentsCreate"
+            example: &id056
+              flat_id: 1
+              tenant_id: 1
+              start_at: "2026-12-14T10:00:00Z"
+              end_at: "2026-12-14T10:00:00Z"
+              rent_amount: 45.5
+              rent_period: hourly
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rents"
+              example:
+                rent_id: 1
+                flat_id: 1
+                tenant_id: 1
+                start_at: "2026-12-14T10:00:00Z"
+                end_at: "2026-12-14T10:00:00Z"
+                rent_amount: 45.5
+                status: active
+                rent_period: hourly
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/rents/{id}:
+    get:
+      tags:
+        - Rents
+      operationId: getRents
+      summary: Получить rents по ID
+      parameters:
+        - &id008
+          name: id
+          in: path
+          required: true
+          description: Идентификатор rent_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rents"
+              example:
+                rent_id: 1
+                flat_id: 1
+                tenant_id: 1
+                start_at: "2026-12-14T10:00:00Z"
+                end_at: "2026-12-14T10:00:00Z"
+                rent_amount: 45.5
+                status: active
+                rent_period: hourly
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Rents
+      operationId: replaceRents
+      summary: Полностью заменить rents
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentsReplace"
+            example: &id059
+              flat_id: 1
+              tenant_id: 1
+              start_at: "2026-12-14T10:00:00Z"
+              end_at: "2026-12-14T10:00:00Z"
+              rent_amount: 45.5
+              rent_period: hourly
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rents"
+              example:
+                rent_id: 1
+                flat_id: 1
+                tenant_id: 1
+                start_at: "2026-12-14T10:00:00Z"
+                end_at: "2026-12-14T10:00:00Z"
+                rent_amount: 45.5
+                status: active
+                rent_period: hourly
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Rents
+      operationId: patchRents
+      summary: Частично изменить rents
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentsPatch"
+            example: &id060
+              flat_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rents"
+              example:
+                rent_id: 1
+                flat_id: 1
+                tenant_id: 1
+                start_at: "2026-12-14T10:00:00Z"
+                end_at: "2026-12-14T10:00:00Z"
+                rent_amount: 45.5
+                status: active
+                rent_period: hourly
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Rents
+      operationId: deleteRents
+      summary: Удалить rents
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id008
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/rent-amendments:
+    get:
+      tags:
+        - RentAmendments
+      operationId: listRentAmendments
+      summary: Получить список rent_amendments
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: rent_id
+          in: query
+          required: false
+          description: Фильтрация по rent_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: contract_id
+          in: query
+          required: false
+          description: Фильтрация по contract_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentAmendmentsPage"
+              example:
+                items:
+                  - amendment_id: 1
+                    rent_id: 1
+                    change_date: "2026-12-14"
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - RentAmendments
+      operationId: createRentAmendments
+      summary: Создать rent_amendments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentAmendmentsCreate"
+            example: &id061
+              rent_id: 1
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentAmendments"
+              example:
+                amendment_id: 1
+                rent_id: 1
+                change_date: "2026-12-14"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/rent-amendments/{id}:
+    get:
+      tags:
+        - RentAmendments
+      operationId: getRentAmendments
+      summary: Получить rent_amendments по ID
+      parameters:
+        - &id009
+          name: id
+          in: path
+          required: true
+          description: Идентификатор amendment_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentAmendments"
+              example:
+                amendment_id: 1
+                rent_id: 1
+                change_date: "2026-12-14"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - RentAmendments
+      operationId: replaceRentAmendments
+      summary: Полностью заменить rent_amendments
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id009
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentAmendmentsReplace"
+            example: &id064
+              rent_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentAmendments"
+              example:
+                amendment_id: 1
+                rent_id: 1
+                change_date: "2026-12-14"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - RentAmendments
+      operationId: patchRentAmendments
+      summary: Частично изменить rent_amendments
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id009
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentAmendmentsPatch"
+            example: &id065
+              rent_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentAmendments"
+              example:
+                amendment_id: 1
+                rent_id: 1
+                change_date: "2026-12-14"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - RentAmendments
+      operationId: deleteRentAmendments
+      summary: Удалить rent_amendments
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id009
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/payments:
+    get:
+      tags:
+        - Payments
+      operationId: listPayments
+      summary: Получить список payments
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: rent_id
+          in: query
+          required: false
+          description: Фильтрация по rent_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: type
+          in: query
+          required: false
+          description: Фильтрация по type (точное совпадение)
+          schema:
+            type: string
+            enum: &id066
+              - rent
+              - deposit
+              - deposit_return
+              - repair
+              - penalty
+              - other
+        - name: direction
+          in: query
+          required: false
+          description: Фильтрация по direction (точное совпадение)
+          schema:
+            type: string
+            enum: &id067
+              - income
+              - expense
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentsPage"
+              example:
+                items:
+                  - payment_id: 1
+                    rent_id: 1
+                    payment_date: "2026-12-14"
+                    amount: 45.5
+                    type: rent
+                    direction: income
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Payments
+      operationId: createPayments
+      summary: Создать payments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentsCreate"
+            example: &id068
+              rent_id: 1
+              amount: 45.5
+              type: rent
+              direction: income
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payments"
+              example:
+                payment_id: 1
+                rent_id: 1
+                payment_date: "2026-12-14"
+                amount: 45.5
+                type: rent
+                direction: income
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/payments/{id}:
+    get:
+      tags:
+        - Payments
+      operationId: getPayments
+      summary: Получить payments по ID
+      parameters:
+        - &id010
+          name: id
+          in: path
+          required: true
+          description: Идентификатор payment_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payments"
+              example:
+                payment_id: 1
+                rent_id: 1
+                payment_date: "2026-12-14"
+                amount: 45.5
+                type: rent
+                direction: income
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Payments
+      operationId: replacePayments
+      summary: Полностью заменить payments
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id010
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentsReplace"
+            example: &id071
+              rent_id: 1
+              amount: 45.5
+              type: rent
+              direction: income
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payments"
+              example:
+                payment_id: 1
+                rent_id: 1
+                payment_date: "2026-12-14"
+                amount: 45.5
+                type: rent
+                direction: income
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Payments
+      operationId: patchPayments
+      summary: Частично изменить payments
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id010
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentsPatch"
+            example: &id072
+              rent_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payments"
+              example:
+                payment_id: 1
+                rent_id: 1
+                payment_date: "2026-12-14"
+                amount: 45.5
+                type: rent
+                direction: income
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Payments
+      operationId: deletePayments
+      summary: Удалить payments
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id010
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/meters:
+    get:
+      tags:
+        - Meters
+      operationId: listMeters
+      summary: Получить список meters
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: flat_id
+          in: query
+          required: false
+          description: Фильтрация по flat_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: meter_type
+          in: query
+          required: false
+          description: Фильтрация по meter_type (точное совпадение)
+          schema:
+            type: string
+            enum: &id073
+              - electricity
+              - water_cold
+              - water_hot
+              - gas
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetersPage"
+              example:
+                items:
+                  - meter_id: 1
+                    flat_id: 1
+                    meter_type: electricity
+                    serial_number: SN-123
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Meters
+      operationId: createMeters
+      summary: Создать meters
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MetersCreate"
+            example: &id074
+              flat_id: 1
+              meter_type: electricity
+              serial_number: SN-123
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meters"
+              example:
+                meter_id: 1
+                flat_id: 1
+                meter_type: electricity
+                serial_number: SN-123
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/meters/{id}:
+    get:
+      tags:
+        - Meters
+      operationId: getMeters
+      summary: Получить meters по ID
+      parameters:
+        - &id011
+          name: id
+          in: path
+          required: true
+          description: Идентификатор meter_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meters"
+              example:
+                meter_id: 1
+                flat_id: 1
+                meter_type: electricity
+                serial_number: SN-123
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Meters
+      operationId: replaceMeters
+      summary: Полностью заменить meters
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id011
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MetersReplace"
+            example: &id077
+              flat_id: 1
+              meter_type: electricity
+              serial_number: SN-123
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meters"
+              example:
+                meter_id: 1
+                flat_id: 1
+                meter_type: electricity
+                serial_number: SN-123
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Meters
+      operationId: patchMeters
+      summary: Частично изменить meters
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id011
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MetersPatch"
+            example: &id078
+              flat_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meters"
+              example:
+                meter_id: 1
+                flat_id: 1
+                meter_type: electricity
+                serial_number: SN-123
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Meters
+      operationId: deleteMeters
+      summary: Удалить meters
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id011
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/meter-readings:
+    get:
+      tags:
+        - MeterReadings
+      operationId: listMeterReadings
+      summary: Получить список meter_readings
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: meter_id
+          in: query
+          required: false
+          description: Фильтрация по meter_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeterReadingsPage"
+              example:
+                items:
+                  - reading_id: 1
+                    meter_id: 1
+                    reading_date: "2026-12-14"
+                    value: 45.5
+                    entered_by: 1
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - MeterReadings
+      operationId: createMeterReadings
+      summary: Создать meter_readings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeterReadingsCreate"
+            example: &id079
+              meter_id: 1
+              value: 45.5
+              entered_by: 1
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeterReadings"
+              example:
+                reading_id: 1
+                meter_id: 1
+                reading_date: "2026-12-14"
+                value: 45.5
+                entered_by: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/meter-readings/{id}:
+    get:
+      tags:
+        - MeterReadings
+      operationId: getMeterReadings
+      summary: Получить meter_readings по ID
+      parameters:
+        - &id012
+          name: id
+          in: path
+          required: true
+          description: Идентификатор reading_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeterReadings"
+              example:
+                reading_id: 1
+                meter_id: 1
+                reading_date: "2026-12-14"
+                value: 45.5
+                entered_by: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - MeterReadings
+      operationId: replaceMeterReadings
+      summary: Полностью заменить meter_readings
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id012
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeterReadingsReplace"
+            example: &id082
+              meter_id: 1
+              value: 45.5
+              entered_by: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeterReadings"
+              example:
+                reading_id: 1
+                meter_id: 1
+                reading_date: "2026-12-14"
+                value: 45.5
+                entered_by: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - MeterReadings
+      operationId: patchMeterReadings
+      summary: Частично изменить meter_readings
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id012
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeterReadingsPatch"
+            example: &id083
+              meter_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeterReadings"
+              example:
+                reading_id: 1
+                meter_id: 1
+                reading_date: "2026-12-14"
+                value: 45.5
+                entered_by: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - MeterReadings
+      operationId: deleteMeterReadings
+      summary: Удалить meter_readings
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id012
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/requests:
+    get:
+      tags:
+        - Requests
+      operationId: listRequests
+      summary: Получить список requests
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: flat_id
+          in: query
+          required: false
+          description: Фильтрация по flat_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: tenant_id
+          in: query
+          required: false
+          description: Фильтрация по tenant_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: status
+          in: query
+          required: false
+          description: Фильтрация по status (точное совпадение)
+          schema:
+            type: string
+            enum: &id084
+              - new
+              - pending
+              - done
+              - rejected
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestsPage"
+              example:
+                items:
+                  - request_id: 1
+                    flat_id: 1
+                    tenant_id: 1
+                    created_at: "2026-12-14T10:00:00Z"
+                    description: Описание
+                    status: new
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Requests
+      operationId: createRequests
+      summary: Создать requests
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestsCreate"
+            example: &id085
+              flat_id: 1
+              tenant_id: 1
+              description: Описание
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Requests"
+              example:
+                request_id: 1
+                flat_id: 1
+                tenant_id: 1
+                created_at: "2026-12-14T10:00:00Z"
+                description: Описание
+                status: new
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/requests/{id}:
+    get:
+      tags:
+        - Requests
+      operationId: getRequests
+      summary: Получить requests по ID
+      parameters:
+        - &id013
+          name: id
+          in: path
+          required: true
+          description: Идентификатор request_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Requests"
+              example:
+                request_id: 1
+                flat_id: 1
+                tenant_id: 1
+                created_at: "2026-12-14T10:00:00Z"
+                description: Описание
+                status: new
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Requests
+      operationId: replaceRequests
+      summary: Полностью заменить requests
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id013
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestsReplace"
+            example: &id088
+              flat_id: 1
+              tenant_id: 1
+              description: Описание
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Requests"
+              example:
+                request_id: 1
+                flat_id: 1
+                tenant_id: 1
+                created_at: "2026-12-14T10:00:00Z"
+                description: Описание
+                status: new
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Requests
+      operationId: patchRequests
+      summary: Частично изменить requests
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id013
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestsPatch"
+            example: &id089
+              flat_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Requests"
+              example:
+                request_id: 1
+                flat_id: 1
+                tenant_id: 1
+                created_at: "2026-12-14T10:00:00Z"
+                description: Описание
+                status: new
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Requests
+      operationId: deleteRequests
+      summary: Удалить requests
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id013
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/notifications:
+    get:
+      tags:
+        - Notifications
+      operationId: listNotifications
+      summary: Получить список notifications
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: user_id
+          in: query
+          required: false
+          description: Фильтрация по user_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: type
+          in: query
+          required: false
+          description: Фильтрация по type (точное совпадение)
+          schema:
+            type: string
+            enum: &id090
+              - payment
+              - contract
+              - meter
+              - inspection
+        - name: status
+          in: query
+          required: false
+          description: Фильтрация по status (точное совпадение)
+          schema:
+            type: string
+            enum: &id091
+              - pending
+              - sent
+              - failed
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationsPage"
+              example:
+                items:
+                  - notification_id: 1
+                    user_id: 1
+                    type: payment
+                    message: Сообщение
+                    scheduled_at: "2026-12-14T10:00:00Z"
+                    status: pending
+                page: 1
+                size: 1
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - Notifications
+      operationId: createNotifications
+      summary: Создать notifications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationsCreate"
+            example: &id092
+              user_id: 1
+              type: payment
+              message: Сообщение
+              scheduled_at: "2026-12-14T10:00:00Z"
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notifications"
+              example:
+                notification_id: 1
+                user_id: 1
+                type: payment
+                message: Сообщение
+                scheduled_at: "2026-12-14T10:00:00Z"
+                status: pending
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/notifications/{id}:
+    get:
+      tags:
+        - Notifications
+      operationId: getNotifications
+      summary: Получить notifications по ID
+      parameters:
+        - &id014
+          name: id
+          in: path
+          required: true
+          description: Идентификатор notification_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notifications"
+              example:
+                notification_id: 1
+                user_id: 1
+                type: payment
+                message: Сообщение
+                scheduled_at: "2026-12-14T10:00:00Z"
+                status: pending
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - Notifications
+      operationId: replaceNotifications
+      summary: Полностью заменить notifications
+      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      parameters:
+        - *id014
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationsReplace"
+            example: &id095
+              user_id: 1
+              type: payment
+              message: Сообщение
+              scheduled_at: "2026-12-14T10:00:00Z"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notifications"
+              example:
+                notification_id: 1
+                user_id: 1
+                type: payment
+                message: Сообщение
+                scheduled_at: "2026-12-14T10:00:00Z"
+                status: pending
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Notifications
+      operationId: patchNotifications
+      summary: Частично изменить notifications
+      description:
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса
+        не порождает дубликатов.
+      parameters:
+        - *id014
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationsPatch"
+            example: &id096
+              user_id: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notifications"
+              example:
+                notification_id: 1
+                user_id: 1
+                type: payment
+                message: Сообщение
+                scheduled_at: "2026-12-14T10:00:00Z"
+                status: pending
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Notifications
+      operationId: deleteNotifications
+      summary: Удалить notifications
+      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      parameters:
+        - *id014
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flats/{id}/status:
+    patch:
+      tags:
+        - Flats
+      operationId: changeFlatsStatus
+      summary: Изменить состояние flats
+      description:
+        Допустимость перехода состояния проверяется бизнес-логикой. Недопустимый переход возвращает
+        409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatsStatusChange"
+            example:
+              status: available
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Flats"
+              example:
+                flat_id: 1
+                landlord_id: 1
+                address: ул. Ленина, 1
+                area: 45.5
+                rooms: 2
+                status: available
+                created_at: "2026-12-14T10:00:00Z"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/rents/{id}/status:
+    patch:
+      tags:
+        - Rents
+      operationId: changeRentsStatus
+      summary: Изменить состояние rents
+      description:
+        Допустимость перехода состояния проверяется бизнес-логикой. Недопустимый переход возвращает
+        409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentsStatusChange"
+            example:
+              status: active
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rents"
+              example:
+                rent_id: 1
+                flat_id: 1
+                tenant_id: 1
+                start_at: "2026-12-14T10:00:00Z"
+                end_at: "2026-12-14T10:00:00Z"
+                rent_amount: 45.5
+                status: active
+                rent_period: hourly
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/requests/{id}/status:
+    patch:
+      tags:
+        - Requests
+      operationId: changeRequestsStatus
+      summary: Изменить состояние requests
+      description:
+        Допустимость перехода состояния проверяется бизнес-логикой. Недопустимый переход возвращает
+        409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestsStatusChange"
+            example:
+              status: new
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Requests"
+              example:
+                request_id: 1
+                flat_id: 1
+                tenant_id: 1
+                created_at: "2026-12-14T10:00:00Z"
+                description: Описание
+                status: new
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/notifications/{id}/status:
+    patch:
+      tags:
+        - Notifications
+      operationId: changeNotificationsStatus
+      summary: Изменить состояние notifications
+      description:
+        Допустимость перехода состояния проверяется бизнес-логикой. Недопустимый переход возвращает
+        409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationsStatusChange"
+            example:
+              status: pending
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notifications"
+              example:
+                notification_id: 1
+                user_id: 1
+                type: payment
+                message: Сообщение
+                scheduled_at: "2026-12-14T10:00:00Z"
+                status: pending
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT; выпуск и проверка токенов предусматриваются этапом 3
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Номер страницы, начиная с нуля
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      description: Число элементов на странице
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      required:
+        - type
+        - title
+        - status
+        - detail
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          example: https://example.org/problems/validation-error
+        title:
+          type: string
+          example: Validation failed
+        status:
+          type: integer
+          format: int32
+          example: 422
+        detail:
+          type: string
+          example: Поле area должно быть положительным.
+    Users:
+      type: object
+      description: Представление ресурса users
+      required:
+        - user_id
+        - role
+        - email
+        - full_name
+        - created_at
+      properties:
+        user_id:
+          type: integer
+          format: int64
+        role:
+          type: string
+          enum: *id015
+        email:
+          type: string
+          maxLength: 255
+          format: email
+          minLength: 1
+        full_name:
+          type: string
+          maxLength: 255
+          minLength: 1
+        phone:
+          type: string
+          maxLength: 15
+        created_at:
+          type: string
+          format: date-time
+    UsersCreate:
+      type: object
+      additionalProperties: false
+      required: &id017
+        - role
+        - email
+        - full_name
+      properties: &id018
+        role:
+          type: string
+          enum: *id015
+        email:
+          type: string
+          maxLength: 255
+          format: email
+        full_name:
+          type: string
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 15
+      example: *id016
+    UsersReplace:
+      type: object
+      additionalProperties: false
+      required: *id017
+      properties: *id018
+      example: *id019
+    UsersPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id018
+      example: *id020
+    UsersPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Users"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Landlords:
+      type: object
+      description: Представление ресурса landlords
+      required:
+        - landlord_id
+        - user_id
+      properties:
+        landlord_id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        company_name:
+          type: string
+          maxLength: 255
+        notes:
+          type: string
+    LandlordsCreate:
+      type: object
+      additionalProperties: false
+      required: &id022
+        - user_id
+      properties: &id023
+        user_id:
+          type: integer
+          format: int64
+        company_name:
+          type: string
+          maxLength: 255
+        notes:
+          type: string
+      example: *id021
+    LandlordsReplace:
+      type: object
+      additionalProperties: false
+      required: *id022
+      properties: *id023
+      example: *id024
+    LandlordsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id023
+      example: *id025
+    LandlordsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Landlords"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Tenants:
+      type: object
+      description: Представление ресурса tenants
+      required:
+        - tenant_id
+        - user_id
+      properties:
+        tenant_id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        passport_data:
+          type: string
+          maxLength: 255
+        notes:
+          type: string
+    TenantsCreate:
+      type: object
+      additionalProperties: false
+      required: &id027
+        - user_id
+      properties: &id028
+        user_id:
+          type: integer
+          format: int64
+        passport_data:
+          type: string
+          maxLength: 255
+        notes:
+          type: string
+      example: *id026
+    TenantsReplace:
+      type: object
+      additionalProperties: false
+      required: *id027
+      properties: *id028
+      example: *id029
+    TenantsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id028
+      example: *id030
+    TenantsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tenants"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Flats:
+      type: object
+      description: Представление ресурса flats
+      required:
+        - flat_id
+        - landlord_id
+        - address
+        - area
+        - rooms
+        - status
+        - created_at
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+        landlord_id:
+          type: integer
+          format: int64
+        address:
+          type: string
+          maxLength: 250
+          minLength: 1
+          example: ул. Ленина, 1
+        area:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+          example: 45.5
+        rooms:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 2
+        floor:
+          type: integer
+          format: int32
+        cadastral_number:
+          type: string
+          maxLength: 25
+        status:
+          type: string
+          enum: *id031
+        description:
+          type: string
+          maxLength: 1000
+          minLength: 1
+        created_at:
+          type: string
+          format: date-time
+    FlatsCreate:
+      type: object
+      additionalProperties: false
+      required: &id033
+        - landlord_id
+        - address
+        - area
+        - rooms
+      properties: &id034
+        landlord_id:
+          type: integer
+          format: int64
+        address:
+          type: string
+          maxLength: 250
+        area:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+        rooms:
+          type: integer
+          format: int32
+          minimum: 1
+        floor:
+          type: integer
+          format: int32
+        cadastral_number:
+          type: string
+          maxLength: 25
+        status:
+          type: string
+          enum: *id031
+        description:
+          type: string
+          maxLength: 1000
+      example: *id032
+    FlatsReplace:
+      type: object
+      additionalProperties: false
+      required: *id033
+      properties: *id034
+      example: *id035
+    FlatsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id034
+      example: *id036
+    FlatsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Flats"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    FlatMedia:
+      type: object
+      description: Представление ресурса flat_media
+      required:
+        - media_id
+        - flat_id
+        - file_url
+        - media_type
+        - created_at
+      properties:
+        media_id:
+          type: integer
+          format: int64
+        flat_id:
+          type: integer
+          format: int64
+        file_url:
+          type: string
+          maxLength: 500
+          minLength: 1
+        media_type:
+          type: string
+          enum: &id037
+            - picture
+            - video
+        created_at:
+          type: string
+          format: date-time
+    FlatMediaCreate:
+      type: object
+      additionalProperties: false
+      required: &id039
+        - flat_id
+        - file_url
+        - media_type
+      properties: &id040
+        flat_id:
+          type: integer
+          format: int64
+        file_url:
+          type: string
+          maxLength: 500
+        media_type:
+          type: string
+          enum: *id037
+      example: *id038
+    FlatMediaReplace:
+      type: object
+      additionalProperties: false
+      required: *id039
+      properties: *id040
+      example: *id041
+    FlatMediaPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id040
+      example: *id042
+    FlatMediaPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlatMedia"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    ContractTemplates:
+      type: object
+      description: Представление ресурса contract_templates
+      required:
+        - template_id
+        - name
+        - type
+        - file_url
+        - version
+        - created_at
+      properties:
+        template_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          maxLength: 255
+          minLength: 1
+        type:
+          type: string
+          enum: *id043
+        file_url:
+          type: string
+          maxLength: 500
+          minLength: 1
+        owner_id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int32
+        created_at:
+          type: string
+          format: date-time
+    ContractTemplatesCreate:
+      type: object
+      additionalProperties: false
+      required: &id045
+        - name
+        - type
+        - file_url
+      properties: &id046
+        name:
+          type: string
+          maxLength: 255
+        type:
+          type: string
+          enum: *id043
+        file_url:
+          type: string
+          maxLength: 500
+        owner_id:
+          type: integer
+          format: int64
+        version:
+          type: integer
+          format: int32
+      example: *id044
+    ContractTemplatesReplace:
+      type: object
+      additionalProperties: false
+      required: *id045
+      properties: *id046
+      example: *id047
+    ContractTemplatesPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id046
+      example: *id048
+    ContractTemplatesPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContractTemplates"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Contracts:
+      type: object
+      description: Представление ресурса contracts
+      required:
+        - contract_id
+        - name
+        - doc_type
+        - file_url
+        - is_active
+        - created_at
+      properties:
+        contract_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          maxLength: 255
+          minLength: 1
+        doc_type:
+          type: string
+          enum: *id043
+        file_url:
+          type: string
+          maxLength: 500
+          minLength: 1
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+    ContractsCreate:
+      type: object
+      additionalProperties: false
+      required: &id050
+        - name
+        - doc_type
+        - file_url
+      properties: &id051
+        name:
+          type: string
+          maxLength: 255
+        doc_type:
+          type: string
+          enum: *id043
+        file_url:
+          type: string
+          maxLength: 500
+        is_active:
+          type: boolean
+      example: *id049
+    ContractsReplace:
+      type: object
+      additionalProperties: false
+      required: *id050
+      properties: *id051
+      example: *id052
+    ContractsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id051
+      example: *id053
+    ContractsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contracts"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Rents:
+      type: object
+      description: Представление ресурса rents
+      required:
+        - rent_id
+        - flat_id
+        - tenant_id
+        - start_at
+        - end_at
+        - rent_amount
+        - status
+        - rent_period
+      properties:
+        rent_id:
+          type: integer
+          format: int64
+        flat_id:
+          type: integer
+          format: int64
+        tenant_id:
+          type: integer
+          format: int64
+        contract_id:
+          type: integer
+          format: int64
+        handover_act_id:
+          type: integer
+          format: int64
+        return_act_id:
+          type: integer
+          format: int64
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        rent_amount:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+        deposit_amount:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: *id054
+        rent_period:
+          type: string
+          enum: &id055
+            - hourly
+            - daily
+            - monthly
+    RentsCreate:
+      type: object
+      additionalProperties: false
+      required: &id057
+        - flat_id
+        - tenant_id
+        - start_at
+        - end_at
+        - rent_amount
+        - rent_period
+      properties: &id058
+        flat_id:
+          type: integer
+          format: int64
+        tenant_id:
+          type: integer
+          format: int64
+        contract_id:
+          type: integer
+          format: int64
+        handover_act_id:
+          type: integer
+          format: int64
+        return_act_id:
+          type: integer
+          format: int64
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        rent_amount:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+        deposit_amount:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: *id054
+        rent_period:
+          type: string
+          enum: *id055
+      example: *id056
+    RentsReplace:
+      type: object
+      additionalProperties: false
+      required: *id057
+      properties: *id058
+      example: *id059
+    RentsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id058
+      example: *id060
+    RentsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Rents"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    RentAmendments:
+      type: object
+      description: Представление ресурса rent_amendments
+      required:
+        - amendment_id
+        - rent_id
+        - change_date
+      properties:
+        amendment_id:
+          type: integer
+          format: int64
+        rent_id:
+          type: integer
+          format: int64
+        contract_id:
+          type: integer
+          format: int64
+        change_date:
+          type: string
+          format: date
+        description:
+          type: string
+          minLength: 1
+    RentAmendmentsCreate:
+      type: object
+      additionalProperties: false
+      required: &id062
+        - rent_id
+      properties: &id063
+        rent_id:
+          type: integer
+          format: int64
+        contract_id:
+          type: integer
+          format: int64
+        change_date:
+          type: string
+          format: date
+        description:
+          type: string
+      example: *id061
+    RentAmendmentsReplace:
+      type: object
+      additionalProperties: false
+      required: *id062
+      properties: *id063
+      example: *id064
+    RentAmendmentsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id063
+      example: *id065
+    RentAmendmentsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RentAmendments"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Payments:
+      type: object
+      description: Представление ресурса payments
+      required:
+        - payment_id
+        - rent_id
+        - payment_date
+        - amount
+        - type
+        - direction
+      properties:
+        payment_id:
+          type: integer
+          format: int64
+        rent_id:
+          type: integer
+          format: int64
+        payment_date:
+          type: string
+          format: date
+        amount:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+        type:
+          type: string
+          enum: *id066
+        direction:
+          type: string
+          enum: *id067
+        comment:
+          type: string
+    PaymentsCreate:
+      type: object
+      additionalProperties: false
+      required: &id069
+        - rent_id
+        - amount
+        - type
+        - direction
+      properties: &id070
+        rent_id:
+          type: integer
+          format: int64
+        payment_date:
+          type: string
+          format: date
+        amount:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+        type:
+          type: string
+          enum: *id066
+        direction:
+          type: string
+          enum: *id067
+        comment:
+          type: string
+      example: *id068
+    PaymentsReplace:
+      type: object
+      additionalProperties: false
+      required: *id069
+      properties: *id070
+      example: *id071
+    PaymentsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id070
+      example: *id072
+    PaymentsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payments"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Meters:
+      type: object
+      description: Представление ресурса meters
+      required:
+        - meter_id
+        - flat_id
+        - meter_type
+        - serial_number
+      properties:
+        meter_id:
+          type: integer
+          format: int64
+        flat_id:
+          type: integer
+          format: int64
+        meter_type:
+          type: string
+          enum: *id073
+        serial_number:
+          type: string
+          maxLength: 100
+          minLength: 1
+        verification_date:
+          type: string
+          format: date
+    MetersCreate:
+      type: object
+      additionalProperties: false
+      required: &id075
+        - flat_id
+        - meter_type
+        - serial_number
+      properties: &id076
+        flat_id:
+          type: integer
+          format: int64
+        meter_type:
+          type: string
+          enum: *id073
+        serial_number:
+          type: string
+          maxLength: 100
+        verification_date:
+          type: string
+          format: date
+      example: *id074
+    MetersReplace:
+      type: object
+      additionalProperties: false
+      required: *id075
+      properties: *id076
+      example: *id077
+    MetersPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id076
+      example: *id078
+    MetersPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Meters"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    MeterReadings:
+      type: object
+      description: Представление ресурса meter_readings
+      required:
+        - reading_id
+        - meter_id
+        - reading_date
+        - value
+        - entered_by
+      properties:
+        reading_id:
+          type: integer
+          format: int64
+        meter_id:
+          type: integer
+          format: int64
+        reading_date:
+          type: string
+          format: date
+        value:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+        photo_url:
+          type: string
+          maxLength: 500
+        entered_by:
+          type: integer
+          format: int64
+    MeterReadingsCreate:
+      type: object
+      additionalProperties: false
+      required: &id080
+        - meter_id
+        - value
+        - entered_by
+      properties: &id081
+        meter_id:
+          type: integer
+          format: int64
+        reading_date:
+          type: string
+          format: date
+        value:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+        photo_url:
+          type: string
+          maxLength: 500
+        entered_by:
+          type: integer
+          format: int64
+      example: *id079
+    MeterReadingsReplace:
+      type: object
+      additionalProperties: false
+      required: *id080
+      properties: *id081
+      example: *id082
+    MeterReadingsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id081
+      example: *id083
+    MeterReadingsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeterReadings"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Requests:
+      type: object
+      description: Представление ресурса requests
+      required:
+        - request_id
+        - flat_id
+        - tenant_id
+        - created_at
+        - description
+        - status
+      properties:
+        request_id:
+          type: integer
+          format: int64
+        flat_id:
+          type: integer
+          format: int64
+        tenant_id:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum: *id084
+        resolved_at:
+          type: string
+          format: date-time
+    RequestsCreate:
+      type: object
+      additionalProperties: false
+      required: &id086
+        - flat_id
+        - tenant_id
+        - description
+      properties: &id087
+        flat_id:
+          type: integer
+          format: int64
+        tenant_id:
+          type: integer
+          format: int64
+        description:
+          type: string
+        status:
+          type: string
+          enum: *id084
+      example: *id085
+    RequestsReplace:
+      type: object
+      additionalProperties: false
+      required: *id086
+      properties: *id087
+      example: *id088
+    RequestsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id087
+      example: *id089
+    RequestsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Requests"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    Notifications:
+      type: object
+      description: Представление ресурса notifications
+      required:
+        - notification_id
+        - user_id
+        - type
+        - message
+        - scheduled_at
+        - status
+      properties:
+        notification_id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum: *id090
+        message:
+          type: string
+          minLength: 1
+        scheduled_at:
+          type: string
+          format: date-time
+        sent_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: *id091
+    NotificationsCreate:
+      type: object
+      additionalProperties: false
+      required: &id093
+        - user_id
+        - type
+        - message
+        - scheduled_at
+      properties: &id094
+        user_id:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum: *id090
+        message:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: *id091
+      example: *id092
+    NotificationsReplace:
+      type: object
+      additionalProperties: false
+      required: *id093
+      properties: *id094
+      example: *id095
+    NotificationsPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties: *id094
+      example: *id096
+    NotificationsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notifications"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+          format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    FlatsStatusChange:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: *id031
+    RentsStatusChange:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: *id054
+    RequestsStatusChange:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: *id084
+    NotificationsStatusChange:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: *id091
+  responses:
+    Error400:
+      description: Некорректный JSON, параметр запроса или формат значения.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://example.org/problems/bad-request
+            title: Bad Request
+            status: 400
+            detail: Некорректный JSON, параметр запроса или формат значения.
+    Error401:
+      description: Не передан или недействителен токен JWT.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://example.org/problems/unauthorized
+            title: Unauthorized
+            status: 401
+            detail: Не передан или недействителен токен JWT.
+    Error403:
+      description: У пользователя недостаточно прав.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://example.org/problems/forbidden
+            title: Forbidden
+            status: 403
+            detail: У пользователя недостаточно прав.
+    Error404:
+      description: Ресурс с данным идентификатором отсутствует.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://example.org/problems/not-found
+            title: Not Found
+            status: 404
+            detail: Ресурс с данным идентификатором отсутствует.
+    Error409:
+      description: Конфликт состояния ресурса или нарушение уникальности.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://example.org/problems/conflict
+            title: Conflict
+            status: 409
+            detail: Конфликт состояния ресурса или нарушение уникальности.
+    Error422:
+      description: Синтаксически корректные данные нарушают ограничения или бизнес-правила.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://example.org/problems/unprocessable-content
+            title: Unprocessable Content
+            status: 422
+            detail: Синтаксически корректные данные нарушают ограничения или бизнес-правила.
+    Error500:
+      description: Непредвиденная ошибка сервера.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://example.org/problems/internal-server-error
+            title: Internal Server Error
+            status: 500
+            detail: Непредвиденная ошибка сервера.
