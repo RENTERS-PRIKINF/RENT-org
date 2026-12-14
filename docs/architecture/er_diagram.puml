@@ -119,6 +119,8 @@ flats   -down-> rents
 tenants -right-> rents
 contracts -down-> rents
 rents -down-> rent_amendments
+contracts -down-> rent_amendments : contract_id
+landlords -right-> contract_templates : owner_id
 
 package "Payments" {
   class payments {
