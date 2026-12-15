@@ -2,15 +2,16 @@ package com.rent.rentsite.repository;
 
 import com.rent.rentsite.entity.Payment;
 import com.rent.rentsite.entity.enums.PaymentDirection;
-
+import com.rent.rentsite.entity.enums.PaymentType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
-
-
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
-    
-    List<Payment> findByRentId(Long rentId);
-    
-    List<Payment> findByDirection(PaymentDirection direction);
+
+    Page<Payment> findByRentId(Long rentId, Pageable pageable);
+
+    Page<Payment> findByType(PaymentType type, Pageable pageable);
+
+    Page<Payment> findByDirection(PaymentDirection direction, Pageable pageable);
 }
