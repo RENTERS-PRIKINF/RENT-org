@@ -17,14 +17,8 @@ public class Landlord {
     @Column(name = "landlord_id")
     private Long landlordId;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "user_id", 
-            nullable = false, 
-            unique = true,
-            foreignKey = @ForeignKey(name = "landlords_user_id_fkey")
-    )
-    private User user;
+    @Column(name = "user_id", nullable = false, unique = true)
+    private Long userId;
 
     @Column(name = "company_name", length = 255)
     private String companyName;
@@ -32,8 +26,8 @@ public class Landlord {
     @Column(name = "notes", columnDefinition = "text")
     private String notes;
 
-    public Landlord(User user, String companyName, String notes) {
-        this.user = user;
+    public Landlord(Long userId, String companyName, String notes) {
+        this.userId = userId;
         this.companyName = companyName;
         this.notes = notes;
     }
