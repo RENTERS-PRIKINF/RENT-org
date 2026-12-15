@@ -1,0 +1,50 @@
+## Перечень ресурсов REST API
+
+Внешний префикс всех путей — `/api`. Названия ресурсов во множественном числе, `kebab-case`, идентификаторы — в сегменте URL. Пагинация: `page` (с нуля), `size` (1–100). Фильтрация: query-параметры, перечисленные в OpenAPI.
+
+| Сущность БД          | Ресурс API                |
+| -------------------- | ------------------------- |
+| `users`              | `/api/users`              |
+| `landlords`          | `/api/landlords`          |
+| `tenants`            | `/api/tenants`            |
+| `flats`              | `/api/flats`              |
+| `flat_media`         | `/api/flat-media`         |
+| `contract_templates` | `/api/contract-templates` |
+| `contracts`          | `/api/contracts`          |
+| `rents`              | `/api/rents`              |
+| `rent_amendments`    | `/api/rent-amendments`    |
+| `payments`           | `/api/payments`           |
+| `meters`             | `/api/meters`             |
+| `meter_readings`     | `/api/meter-readings`     |
+| `requests`           | `/api/requests`           |
+| `notifications`      | `/api/notifications`      |
+
+## Матрица операций
+
+| Ресурс                    | GET список                    | GET по ID                          | POST                           | PUT                                | PATCH                                | DELETE                                |
+| ------------------------- | ----------------------------- | ---------------------------------- | ------------------------------ | ---------------------------------- | ------------------------------------ | ------------------------------------- |
+| `/api/users`              | `GET /api/users`              | `GET /api/users/{id}`              | `POST /api/users`              | `PUT /api/users/{id}`              | `PATCH /api/users/{id}`              | `DELETE /api/users/{id}`              |
+| `/api/landlords`          | `GET /api/landlords`          | `GET /api/landlords/{id}`          | `POST /api/landlords`          | `PUT /api/landlords/{id}`          | `PATCH /api/landlords/{id}`          | `DELETE /api/landlords/{id}`          |
+| `/api/tenants`            | `GET /api/tenants`            | `GET /api/tenants/{id}`            | `POST /api/tenants`            | `PUT /api/tenants/{id}`            | `PATCH /api/tenants/{id}`            | `DELETE /api/tenants/{id}`            |
+| `/api/flats`              | `GET /api/flats`              | `GET /api/flats/{id}`              | `POST /api/flats`              | `PUT /api/flats/{id}`              | `PATCH /api/flats/{id}`              | `DELETE /api/flats/{id}`              |
+| `/api/flat-media`         | `GET /api/flat-media`         | `GET /api/flat-media/{id}`         | `POST /api/flat-media`         | `PUT /api/flat-media/{id}`         | `PATCH /api/flat-media/{id}`         | `DELETE /api/flat-media/{id}`         |
+| `/api/contract-templates` | `GET /api/contract-templates` | `GET /api/contract-templates/{id}` | `POST /api/contract-templates` | `PUT /api/contract-templates/{id}` | `PATCH /api/contract-templates/{id}` | `DELETE /api/contract-templates/{id}` |
+| `/api/contracts`          | `GET /api/contracts`          | `GET /api/contracts/{id}`          | `POST /api/contracts`          | `PUT /api/contracts/{id}`          | `PATCH /api/contracts/{id}`          | `DELETE /api/contracts/{id}`          |
+| `/api/rents`              | `GET /api/rents`              | `GET /api/rents/{id}`              | `POST /api/rents`              | `PUT /api/rents/{id}`              | `PATCH /api/rents/{id}`              | `DELETE /api/rents/{id}`              |
+| `/api/rent-amendments`    | `GET /api/rent-amendments`    | `GET /api/rent-amendments/{id}`    | `POST /api/rent-amendments`    | `PUT /api/rent-amendments/{id}`    | `PATCH /api/rent-amendments/{id}`    | `DELETE /api/rent-amendments/{id}`    |
+| `/api/payments`           | `GET /api/payments`           | `GET /api/payments/{id}`           | `POST /api/payments`           | `PUT /api/payments/{id}`           | `PATCH /api/payments/{id}`           | `DELETE /api/payments/{id}`           |
+| `/api/meters`             | `GET /api/meters`             | `GET /api/meters/{id}`             | `POST /api/meters`             | `PUT /api/meters/{id}`             | `PATCH /api/meters/{id}`             | `DELETE /api/meters/{id}`             |
+| `/api/meter-readings`     | `GET /api/meter-readings`     | `GET /api/meter-readings/{id}`     | `POST /api/meter-readings`     | `PUT /api/meter-readings/{id}`     | `PATCH /api/meter-readings/{id}`     | `DELETE /api/meter-readings/{id}`     |
+| `/api/requests`           | `GET /api/requests`           | `GET /api/requests/{id}`           | `POST /api/requests`           | `PUT /api/requests/{id}`           | `PATCH /api/requests/{id}`           | `DELETE /api/requests/{id}`           |
+| `/api/notifications`      | `GET /api/notifications`      | `GET /api/notifications/{id}`      | `POST /api/notifications`      | `PUT /api/notifications/{id}`      | `PATCH /api/notifications/{id}`      | `DELETE /api/notifications/{id}`      |
+
+## Переходы состояний
+
+| Ресурс          | Возможные значения                            | Операция изменения                     |
+| --------------- | --------------------------------------------- | -------------------------------------- |
+| `flats`         | `available`, `rented`, `renovation`, `booked` | `PATCH /api/flats/{id}/status`         |
+| `rents`         | `active`, `finished`, `terminated`, `pending` | `PATCH /api/rents/{id}/status`         |
+| `requests`      | `new`, `pending`, `done`, `rejected`          | `PATCH /api/requests/{id}/status`      |
+| `notifications` | `pending`, `sent`, `failed`                   | `PATCH /api/notifications/{id}/status` |
+
+Переходы не означают, что любое состояние разрешено из любого другого: бизнес-правила и полномочия определяются на этапе реализации; запрещённый переход — `409`. Повторный `PATCH` с тем же целевым состоянием не должен создавать новые сущности.
