@@ -24,9 +24,8 @@ public class FlatMedia {
     @Column(name = "media_id")
     private Long mediaId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "flat_id", nullable = false)
-    private Flat flat;
+    @Column(name = "flat_id", nullable = false) // надо добавить автосвязь с flat (Вроде как её нет, но это не точно)
+    private Long flatId;
 
     @Column(name = "file_url", nullable = false, length = 500)
     private String fileUrl;

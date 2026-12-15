@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "meter_readings")
@@ -24,7 +24,7 @@ public class MeterReading {
     private Long meterId;
 
     @Column(name = "reading_date", nullable = false)
-    private LocalDate readingDate;
+    private LocalDateTime readingDate;
 
     @Column(name = "value", nullable = false, precision = 15, scale = 3)
     private BigDecimal value;

@@ -11,7 +11,7 @@ import com.rent.rentsite.entity.enums.PaymentDirection;
 import com.rent.rentsite.entity.enums.PaymentType;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "payments")
@@ -29,17 +29,15 @@ public class Payment {
     private Long rentId;
 
     @Column(name = "payment_date", nullable = false)
-    private LocalDate paymentDate = LocalDate.now();
+    private LocalDateTime paymentDate = LocalDateTime.now();
 
     @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;
 
-    @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "type", nullable = false)
     private PaymentType type;
 
-    @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "direction", nullable = false)
     private PaymentDirection direction;
