@@ -1,0 +1,11 @@
+info:
+  name: Requests
+  type: folder
+  seq: 13
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс requests
+  type: text/markdown

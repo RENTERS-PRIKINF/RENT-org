@@ -1,0 +1,11 @@
+info:
+  name: Flats
+  type: folder
+  seq: 4
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс flats
+  type: text/markdown

@@ -1,0 +1,6 @@
+name: Локальный mock-сервер Prism (этап 2)
+variables:
+  - name: baseUrl
+    value: http://localhost:4010
+  - name: token
+    value: test_token

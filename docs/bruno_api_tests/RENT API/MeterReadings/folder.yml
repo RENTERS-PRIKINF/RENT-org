@@ -1,0 +1,11 @@
+info:
+  name: MeterReadings
+  type: folder
+  seq: 7
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс meter_readings
+  type: text/markdown

@@ -1,0 +1,211 @@
+info:
+  name: Создать landlords
+  type: http
+  seq: 2
+  tags:
+    - Landlords
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/landlords"
+  body:
+    type: json
+    data: |-
+      {
+        "user_id": 1
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: bru.setVar("landlordId", res.body.landlord_id);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 201 Response
+    description: Ресурс создан
+    request:
+      url: "{{baseUrl}}/api/landlords"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "user_id": 1
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "landlord_id": 1,
+            "user_id": 1
+          }
+  - name: 400 Response
+    description: Некорректный JSON, параметр запроса или формат значения.
+    request:
+      url: "{{baseUrl}}/api/landlords"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "user_id": 1
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/bad-request",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "Некорректный JSON, параметр запроса или формат значения."
+          }
+  - name: 401 Response
+    description: Не передан или недействителен токен JWT.
+    request:
+      url: "{{baseUrl}}/api/landlords"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "user_id": 1
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/unauthorized",
+            "title": "Unauthorized",
+            "status": 401,
+            "detail": "Не передан или недействителен токен JWT."
+          }
+  - name: 403 Response
+    description: У пользователя недостаточно прав.
+    request:
+      url: "{{baseUrl}}/api/landlords"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "user_id": 1
+          }
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/forbidden",
+            "title": "Forbidden",
+            "status": 403,
+            "detail": "У пользователя недостаточно прав."
+          }
+  - name: 409 Response
+    description: Конфликт состояния ресурса или нарушение уникальности.
+    request:
+      url: "{{baseUrl}}/api/landlords"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "user_id": 1
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/conflict",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Конфликт состояния ресурса или нарушение уникальности."
+          }
+  - name: 422 Response
+    description: Синтаксически корректные данные нарушают ограничения или бизнес-правила.
+    request:
+      url: "{{baseUrl}}/api/landlords"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "user_id": 1
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/unprocessable-content",
+            "title": "Unprocessable Content",
+            "status": 422,
+            "detail": "Синтаксически корректные данные нарушают ограничения или бизнес-правила."
+          }
+  - name: 500 Response
+    description: Непредвиденная ошибка сервера.
+    request:
+      url: "{{baseUrl}}/api/landlords"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "user_id": 1
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/internal-server-error",
+            "title": "Internal Server Error",
+            "status": 500,
+            "detail": "Непредвиденная ошибка сервера."
+          }

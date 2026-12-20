@@ -1,0 +1,4 @@
+name: Планируемый Spring Boot API (после этапа 3)
+variables:
+  - name: baseUrl
+    value: http://localhost:8080

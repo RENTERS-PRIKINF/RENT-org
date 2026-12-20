@@ -1,0 +1,11 @@
+info:
+  name: Landlords
+  type: folder
+  seq: 6
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс landlords
+  type: text/markdown
