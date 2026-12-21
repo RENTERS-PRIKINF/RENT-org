@@ -27,14 +27,14 @@ public class MeterReadingController {
     public record MeterReadingCreate(
             @NotNull Long meterId,
             LocalDateTime readingDate,
-            @NotNull @DecimalMin(value = "0.0", inclusive = false) BigDecimal value,
+            @NotNull @DecimalMin(value = "0.0", inclusive = true) BigDecimal value,
             @Size(max = 500) String photoUrl,
             @NotNull Long enteredBy) {}
 
     public record MeterReadingPatch(
             Long meterId,
             LocalDateTime readingDate,
-            @DecimalMin(value = "0.0", inclusive = false) BigDecimal value,
+            @DecimalMin(value = "0.0", inclusive = true) BigDecimal value,
             @Size(max = 500) String photoUrl,
             Long enteredBy) {}
 

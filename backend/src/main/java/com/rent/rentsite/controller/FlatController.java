@@ -13,9 +13,12 @@ import jakarta.validation.constraints.Size;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/flats")
@@ -26,6 +29,13 @@ public class FlatController {
     public FlatController(FlatRepository repo) {
         this.repo = repo;
     }
+
+    private static final Map<FlatStatus, Set<FlatStatus>> ALLOWED_TRANSITIONS = Map.of(
+            FlatStatus.available,  Set.of(FlatStatus.rented, FlatStatus.booked, FlatStatus.renovation),
+            FlatStatus.booked,     Set.of(FlatStatus.rented, FlatStatus.available, FlatStatus.renovation),
+            FlatStatus.rented,     Set.of(),                    // rented меняется только через завершение аренды
+            FlatStatus.renovation, Set.of(FlatStatus.available)
+    );
 
     public record FlatCreate(
             @NotNull Long landlordId,
@@ -53,13 +63,22 @@ public class FlatController {
                            Integer rooms, Integer floor, String cadastralNumber,
                            FlatStatus status, String description, LocalDateTime createdAt) {
         static FlatView of(Flat f) {
-            return new FlatView(f.getFlatId(), f.getLandlordId(), f.getAddress(), f.getArea(),
-                    f.getRooms(), f.getFloor(), f.getCadastralNumber(), f.getStatus(),
-                    f.getDescription(), f.getCreatedAt());
+            return new FlatView(
+                    f.getFlatId(),
+                    f.getLandlordId(),
+                    f.getAddress(),
+                    f.getArea(),
+                    f.getRooms(),
+                    f.getFloor(),
+                    f.getCadastralNumber(),
+                    f.getStatus(),
+                    f.getDescription(),
+                    f.getCreatedAt());
         }
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     public PageResponse<FlatView> list(@RequestParam(defaultValue = "0") int page,
                                        @RequestParam(defaultValue = "20") int size,
                                        @RequestParam(name = "landlord_id", required = false) Long landlordId,
@@ -74,12 +93,14 @@ public class FlatController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(readOnly = true)
     public FlatView get(@PathVariable Long id) {
         return FlatView.of(repo.findById(id).orElseThrow(
                 () -> new EntityNotFoundException("Flat " + id + " not found")));
     }
 
     @PostMapping
+    @Transactional
     public ResponseEntity<FlatView> create(@Valid @RequestBody FlatCreate dto) {
         Flat f = new Flat();
         f.setLandlordId(dto.landlordId());
@@ -88,12 +109,13 @@ public class FlatController {
         f.setRooms(dto.rooms());
         f.setFloor(dto.floor());
         f.setCadastralNumber(dto.cadastralNumber());
-        f.setStatus(dto.status() != null ? dto.status() : FlatStatus.available);
+        f.setStatus(FlatStatus.available);          // Вновь созданная квартира всегда available; статус из DTO игнорируется
         f.setDescription(dto.description());
         return ResponseEntity.status(201).body(FlatView.of(repo.save(f)));
     }
 
     @PutMapping("/{id}")
+    @Transactional
     public FlatView replace(@PathVariable Long id, @Valid @RequestBody FlatCreate dto) {
         Flat f = repo.findById(id).orElseThrow(
                 () -> new EntityNotFoundException("Flat " + id + " not found"));
@@ -103,12 +125,13 @@ public class FlatController {
         f.setRooms(dto.rooms());
         f.setFloor(dto.floor());
         f.setCadastralNumber(dto.cadastralNumber());
-        if (dto.status() != null) f.setStatus(dto.status());
+        if (dto.status() != null) applyStatusTransition(f, dto.status());
         f.setDescription(dto.description());
         return FlatView.of(repo.save(f));
     }
 
     @PatchMapping("/{id}")
+    @Transactional
     public FlatView patch(@PathVariable Long id, @Valid @RequestBody FlatPatch dto) {
         Flat f = repo.findById(id).orElseThrow(
                 () -> new EntityNotFoundException("Flat " + id + " not found"));
@@ -118,29 +141,38 @@ public class FlatController {
         if (dto.rooms() != null) f.setRooms(dto.rooms());
         if (dto.floor() != null) f.setFloor(dto.floor());
         if (dto.cadastralNumber() != null) f.setCadastralNumber(dto.cadastralNumber());
-        if (dto.status() != null) f.setStatus(dto.status());
+        if (dto.status() != null) applyStatusTransition(f, dto.status());
         if (dto.description() != null) f.setDescription(dto.description());
         return FlatView.of(repo.save(f));
     }
 
     @PatchMapping("/{id}/status")
-    public FlatView changeStatus(@PathVariable Long id, @Valid @RequestBody FlatStatusChange dto) {
+    @Transactional
+    public FlatView changeStatus(@PathVariable Long id,
+                                 @Valid @RequestBody FlatStatusChange dto) {
         Flat f = repo.findById(id).orElseThrow(
                 () -> new EntityNotFoundException("Flat " + id + " not found"));
-        if (f.getStatus() == FlatStatus.rented && dto.status() == FlatStatus.available) {
-            throw new DataIntegrityViolationException(
-                    "Нельзя вернуть квартиру в available из rented без завершения аренды");
-        }
-        f.setStatus(dto.status());
+        applyStatusTransition(f, dto.status());
         return FlatView.of(repo.save(f));
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         if (!repo.existsById(id)) {
             throw new EntityNotFoundException("Flat " + id + " not found");
         }
         repo.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private void applyStatusTransition(Flat f, FlatStatus next) {
+        if (f.getStatus() == next) return;
+        Set<FlatStatus> allowed = ALLOWED_TRANSITIONS.getOrDefault(f.getStatus(), Set.of());
+        if (!allowed.contains(next)) {
+            throw new DataIntegrityViolationException(
+                    "Недопустимый переход статуса квартиры: " + f.getStatus() + " -> " + next);
+        }
+        f.setStatus(next);
     }
 }
