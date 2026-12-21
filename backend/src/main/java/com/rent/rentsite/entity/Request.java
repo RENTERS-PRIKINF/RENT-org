@@ -1,6 +1,5 @@
 package com.rent.rentsite.entity;
 
-import com.rent.rentsite.converter.RequestStatusConverter;
 import com.rent.rentsite.entity.enums.RequestStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -36,8 +35,7 @@ public class Request {
 
     @Column(name = "description", nullable = false, columnDefinition = "text")
     private String description;
-    
-    @Convert(converter = RequestStatusConverter.class)
+
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "status", nullable = false, columnDefinition = "request_status")
     private RequestStatus status = RequestStatus.new_;

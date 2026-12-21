@@ -15,6 +15,6 @@ public interface RentRepository extends JpaRepository<Rent, Long> {
     Page<Rent> findByContractId(Long contractId, Pageable pageable);
 
     Page<Rent> findByStatus(RentStatus status, Pageable pageable);
-    
-    boolean existsByFlat_FlatIdAndStatus(Long flatId, RentStatus status);
+
+    boolean existsByFlatIdAndStatus(Long flatId, RentStatus status);
 }
