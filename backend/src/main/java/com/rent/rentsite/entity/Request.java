@@ -37,9 +37,9 @@ public class Request {
     @Column(name = "description", nullable = false, columnDefinition = "text")
     private String description;
     
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = RequestStatusConverter.class)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "status", nullable = false)
+    @Column(name = "status", nullable = false, columnDefinition = "request_status")
     private RequestStatus status = RequestStatus.new_;
 
     @Column(name = "resolved_at")
