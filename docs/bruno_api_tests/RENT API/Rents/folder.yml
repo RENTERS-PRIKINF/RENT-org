@@ -1,0 +1,11 @@
+info:
+  name: Rents
+  type: folder
+  seq: 12
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс rents
+  type: text/markdown

@@ -24,7 +24,7 @@ public class FlatMedia {
     @Column(name = "media_id")
     private Long mediaId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "flat_id", nullable = false)
     private Flat flat;
 

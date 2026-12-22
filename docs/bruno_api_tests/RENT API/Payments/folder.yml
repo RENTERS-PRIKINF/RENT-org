@@ -1,0 +1,11 @@
+info:
+  name: Payments
+  type: folder
+  seq: 10
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс payments
+  type: text/markdown

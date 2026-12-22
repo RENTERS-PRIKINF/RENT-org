@@ -1,0 +1,11 @@
+info:
+  name: RentAmendments
+  type: folder
+  seq: 11
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс rent_amendments
+  type: text/markdown

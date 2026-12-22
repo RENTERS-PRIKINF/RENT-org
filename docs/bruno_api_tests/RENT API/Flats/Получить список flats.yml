@@ -1,0 +1,335 @@
+info:
+  name: Получить список flats
+  type: http
+  seq: 1
+  tags:
+    - Flats
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/flats"
+  params:
+    - name: page
+      value: "0"
+      type: query
+      description: Номер страницы, начиная с нуля
+    - name: size
+      value: "20"
+      type: query
+      description: Число элементов на странице
+    - name: landlord_id
+      value: ""
+      type: query
+      description: Фильтрация по landlord_id (точное совпадение)
+      disabled: true
+    - name: status
+      value: available
+      type: query
+      description: Фильтрация по status (точное совпадение)
+      disabled: true
+    - name: status
+      value: rented
+      type: query
+      description: Фильтрация по status (точное совпадение)
+      disabled: true
+    - name: status
+      value: renovation
+      type: query
+      description: Фильтрация по status (точное совпадение)
+      disabled: true
+    - name: status
+      value: booked
+      type: query
+      description: Фильтрация по status (точное совпадение)
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Успешный ответ
+    request:
+      url: "{{baseUrl}}/api/flats"
+      method: GET
+      params:
+        - name: page
+          value: "0"
+          type: query
+          description: Номер страницы, начиная с нуля
+        - name: size
+          value: "20"
+          type: query
+          description: Число элементов на странице
+        - name: landlord_id
+          value: ""
+          type: query
+          description: Фильтрация по landlord_id (точное совпадение)
+          disabled: true
+        - name: status
+          value: available
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: rented
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: renovation
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: booked
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "items": [
+              {
+                "flat_id": 1,
+                "landlord_id": 1,
+                "address": "ул. Ленина, 1",
+                "area": 45.5,
+                "rooms": 2,
+                "status": "available",
+                "created_at": "2026-12-14T10:00:00Z"
+              }
+            ],
+            "page": 1,
+            "size": 1,
+            "totalElements": 1,
+            "totalPages": 1
+          }
+  - name: 400 Response
+    description: Некорректный JSON, параметр запроса или формат значения.
+    request:
+      url: "{{baseUrl}}/api/flats"
+      method: GET
+      params:
+        - name: page
+          value: "0"
+          type: query
+          description: Номер страницы, начиная с нуля
+        - name: size
+          value: "20"
+          type: query
+          description: Число элементов на странице
+        - name: landlord_id
+          value: ""
+          type: query
+          description: Фильтрация по landlord_id (точное совпадение)
+          disabled: true
+        - name: status
+          value: available
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: rented
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: renovation
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: booked
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/bad-request",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "Некорректный JSON, параметр запроса или формат значения."
+          }
+  - name: 401 Response
+    description: Не передан или недействителен токен JWT.
+    request:
+      url: "{{baseUrl}}/api/flats"
+      method: GET
+      params:
+        - name: page
+          value: "0"
+          type: query
+          description: Номер страницы, начиная с нуля
+        - name: size
+          value: "20"
+          type: query
+          description: Число элементов на странице
+        - name: landlord_id
+          value: ""
+          type: query
+          description: Фильтрация по landlord_id (точное совпадение)
+          disabled: true
+        - name: status
+          value: available
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: rented
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: renovation
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: booked
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/unauthorized",
+            "title": "Unauthorized",
+            "status": 401,
+            "detail": "Не передан или недействителен токен JWT."
+          }
+  - name: 403 Response
+    description: У пользователя недостаточно прав.
+    request:
+      url: "{{baseUrl}}/api/flats"
+      method: GET
+      params:
+        - name: page
+          value: "0"
+          type: query
+          description: Номер страницы, начиная с нуля
+        - name: size
+          value: "20"
+          type: query
+          description: Число элементов на странице
+        - name: landlord_id
+          value: ""
+          type: query
+          description: Фильтрация по landlord_id (точное совпадение)
+          disabled: true
+        - name: status
+          value: available
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: rented
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: renovation
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: booked
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/forbidden",
+            "title": "Forbidden",
+            "status": 403,
+            "detail": "У пользователя недостаточно прав."
+          }
+  - name: 500 Response
+    description: Непредвиденная ошибка сервера.
+    request:
+      url: "{{baseUrl}}/api/flats"
+      method: GET
+      params:
+        - name: page
+          value: "0"
+          type: query
+          description: Номер страницы, начиная с нуля
+        - name: size
+          value: "20"
+          type: query
+          description: Число элементов на странице
+        - name: landlord_id
+          value: ""
+          type: query
+          description: Фильтрация по landlord_id (точное совпадение)
+          disabled: true
+        - name: status
+          value: available
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: rented
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: renovation
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+        - name: status
+          value: booked
+          type: query
+          description: Фильтрация по status (точное совпадение)
+          disabled: true
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/internal-server-error",
+            "title": "Internal Server Error",
+            "status": 500,
+            "detail": "Непредвиденная ошибка сервера."
+          }

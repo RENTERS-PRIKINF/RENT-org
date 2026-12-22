@@ -1,0 +1,188 @@
+info:
+  name: Удалить tenants
+  type: http
+  seq: 6
+  tags:
+    - Tenants
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/tenants/{{tenantId}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: Удалено, тело ответа отсутствует
+    request:
+      url: "{{baseUrl}}/api/tenants/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Идентификатор tenant_id
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 400 Response
+    description: Некорректный JSON, параметр запроса или формат значения.
+    request:
+      url: "{{baseUrl}}/api/tenants/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Идентификатор tenant_id
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/bad-request",
+            "title": "Bad Request",
+            "status": 400,
+            "detail": "Некорректный JSON, параметр запроса или формат значения."
+          }
+  - name: 401 Response
+    description: Не передан или недействителен токен JWT.
+    request:
+      url: "{{baseUrl}}/api/tenants/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Идентификатор tenant_id
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/unauthorized",
+            "title": "Unauthorized",
+            "status": 401,
+            "detail": "Не передан или недействителен токен JWT."
+          }
+  - name: 403 Response
+    description: У пользователя недостаточно прав.
+    request:
+      url: "{{baseUrl}}/api/tenants/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Идентификатор tenant_id
+    response:
+      status: 403
+      statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/forbidden",
+            "title": "Forbidden",
+            "status": 403,
+            "detail": "У пользователя недостаточно прав."
+          }
+  - name: 404 Response
+    description: Ресурс с данным идентификатором отсутствует.
+    request:
+      url: "{{baseUrl}}/api/tenants/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Идентификатор tenant_id
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/not-found",
+            "title": "Not Found",
+            "status": 404,
+            "detail": "Ресурс с данным идентификатором отсутствует."
+          }
+  - name: 409 Response
+    description: Конфликт состояния ресурса или нарушение уникальности.
+    request:
+      url: "{{baseUrl}}/api/tenants/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Идентификатор tenant_id
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/conflict",
+            "title": "Conflict",
+            "status": 409,
+            "detail": "Конфликт состояния ресурса или нарушение уникальности."
+          }
+  - name: 500 Response
+    description: Непредвиденная ошибка сервера.
+    request:
+      url: "{{baseUrl}}/api/tenants/:id"
+      method: DELETE
+      params:
+        - name: id
+          value: "1"
+          type: path
+          description: Идентификатор tenant_id
+    response:
+      status: 500
+      statusText: Internal Server Error
+      headers:
+        - name: Content-Type
+          value: application/problem+json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "https://example.org/problems/internal-server-error",
+            "title": "Internal Server Error",
+            "status": 500,
+            "detail": "Непредвиденная ошибка сервера."
+          }
+
+docs: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.

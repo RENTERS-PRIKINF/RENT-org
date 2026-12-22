@@ -56,6 +56,7 @@ public class Flat {
     private LocalDateTime createdAt;
 
     @OneToMany(mappedBy = "flat", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Column(name = "", nullable = false, updatable = false)
     private List<FlatMedia> media = new ArrayList<>();
 
     public Flat(

@@ -1,0 +1,11 @@
+info:
+  name: FlatMedia
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс flat_media
+  type: text/markdown

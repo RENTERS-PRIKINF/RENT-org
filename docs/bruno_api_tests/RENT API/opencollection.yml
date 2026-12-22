@@ -1,0 +1,36 @@
+opencollection: 1.0.0
+
+info:
+  name: RENT API
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
+
+request:
+  auth:
+    type: bearer
+    token: "{{token}}"
+  scripts:
+    - type: tests
+      code: |-
+        test("status should be success", function() {
+          expect(res.status).to.be.below(400);
+        });
+
+docs:
+  content: Проектный REST-контракт системы учёта аренды недвижимости. На этапах 1–2 реализована спецификация, а не работающий backend. Авторизация Bearer JWT будет реализована на этапе 3.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

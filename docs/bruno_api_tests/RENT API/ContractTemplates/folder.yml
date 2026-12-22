@@ -1,0 +1,11 @@
+info:
+  name: ContractTemplates
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс contract_templates
+  type: text/markdown

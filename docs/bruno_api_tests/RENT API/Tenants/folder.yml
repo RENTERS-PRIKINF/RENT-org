@@ -1,0 +1,11 @@
+info:
+  name: Tenants
+  type: folder
+  seq: 14
+
+request:
+  auth: inherit
+
+docs:
+  content: Ресурс tenants
+  type: text/markdown
