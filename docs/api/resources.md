@@ -44,7 +44,15 @@
 | --------------- | --------------------------------------------- | -------------------------------------- |
 | `flats`         | `available`, `rented`, `renovation`, `booked` | `PATCH /api/flats/{id}/status`         |
 | `rents`         | `active`, `finished`, `terminated`, `pending` | `PATCH /api/rents/{id}/status`         |
+| `payments`      | `pending`, `confirmed`                      | `PATCH /api/payments/{id}/confirm`    |
 | `requests`      | `new`, `pending`, `done`, `rejected`          | `PATCH /api/requests/{id}/status`      |
 | `notifications` | `pending`, `sent`, `failed`                   | `PATCH /api/notifications/{id}/status` |
 
 Переходы не означают, что любое состояние разрешено из любого другого: бизнес-правила и полномочия определяются на этапе реализации; запрещённый переход — `409`. Повторный `PATCH` с тем же целевым состоянием не должен создавать новые сущности.
+
+### Подтверждение платежей
+
+- `POST /api/payments` — создаёт платёж со статусом `pending`, независимо от роли.
+- `PATCH /api/payments/{id}/confirm` — подтверждает платёж; доступен только арендодателю соответствующей аренды. Повторное подтверждение не изменяет состояние.
+- `GET /api/payments?status=pending` — фильтрация по статусу (совместима с остальными фильтрами).
+- Поле `status` возвращается в ответах, но не изменяется через обычные POST, PUT, PATCH.

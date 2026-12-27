@@ -2234,6 +2234,15 @@ paths:
             enum: &id067
               - income
               - expense
+        - name: status
+          in: query
+          required: false
+          description: Фильтрация по статусу платежа
+          schema:
+            type: string
+            enum:
+              - pending
+              - confirmed
       responses:
         "200":
           description: Успешный ответ
@@ -2249,6 +2258,7 @@ paths:
                     amount: 45.5
                     type: rent
                     direction: income
+                    status: pending
                 page: 1
                 size: 1
                 totalElements: 1
@@ -2266,6 +2276,7 @@ paths:
         - Payments
       operationId: createPayments
       summary: Создать payments
+      description: Новый платеж всегда имеет pending. Создать платеж могут арендодатель и арендатор соответствующей аренды.
       requestBody:
         required: true
         content:
@@ -2291,12 +2302,15 @@ paths:
                 amount: 45.5
                 type: rent
                 direction: income
+                status: pending
         "400":
           $ref: "#/components/responses/Error400"
         "401":
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
         "422":
@@ -2333,6 +2347,7 @@ paths:
                 amount: 45.5
                 type: rent
                 direction: income
+                status: pending
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -2376,6 +2391,7 @@ paths:
                 amount: 45.5
                 type: rent
                 direction: income
+                status: pending
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -2422,6 +2438,7 @@ paths:
                 amount: 45.5
                 type: rent
                 direction: income
+                status: pending
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -2457,6 +2474,40 @@ paths:
           $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/payments/{id}/confirm:
+    patch:
+      tags:
+        - Payments
+      operationId: confirmPayment
+      summary: Подтвердить платеж
+      description: Только арендодатель соответствующей аренды может подтвердить платеж. Повторный запрос возвращает подтвержденный платеж без изменения статуса.
+      parameters:
+        - *id010
+      responses:
+        "200":
+          description: Платеж подтвержден
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payments"
+              example:
+                payment_id: 1
+                rent_id: 1
+                payment_date: "2026-12-14"
+                amount: 45.5
+                type: rent
+                direction: income
+                status: confirmed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
   /api/meters:
@@ -4570,6 +4621,7 @@ components:
         - amount
         - type
         - direction
+        - status
       properties:
         payment_id:
           type: integer
@@ -4591,6 +4643,13 @@ components:
         direction:
           type: string
           enum: *id067
+        status:
+          type: string
+          enum:
+            - pending
+            - confirmed
+          readOnly: true
+          description: Статус подтверждения платежа
         comment:
           type: string
     PaymentsCreate:

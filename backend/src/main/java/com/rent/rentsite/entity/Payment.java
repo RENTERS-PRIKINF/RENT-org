@@ -8,6 +8,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.rent.rentsite.entity.enums.PaymentDirection;
+import com.rent.rentsite.entity.enums.PaymentStatus;
 import com.rent.rentsite.entity.enums.PaymentType;
 
 import java.math.BigDecimal;
@@ -44,6 +45,11 @@ public class Payment {
 
     @Column(name = "comment", columnDefinition = "text")
     private String comment;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "status", nullable = false, columnDefinition = "payment_status")
+    private PaymentStatus status = PaymentStatus.pending;
 
     public Payment(Long rentId, BigDecimal amount, PaymentType type, PaymentDirection direction, String comment) {
         this.rentId = rentId;

@@ -34,6 +34,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**",
                                 "/actuator/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/payments").hasAnyRole("LANDLORD", "TENANT")
                         .requestMatchers(HttpMethod.POST, "/api/**").hasRole("LANDLORD")
                         .requestMatchers(HttpMethod.PUT, "/api/**").hasRole("LANDLORD")
                         .requestMatchers(HttpMethod.PATCH, "/api/**").hasRole("LANDLORD")

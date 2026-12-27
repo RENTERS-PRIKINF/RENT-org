@@ -131,6 +131,7 @@ package "Payments" {
     amount : numeric(15,2)
     type : payment_type
     direction : payment_direction
+    status : payment_status
     comment : text
   }
 }
