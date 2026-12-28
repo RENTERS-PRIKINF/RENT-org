@@ -31,7 +31,7 @@
 | `/api/contract-templates` | `GET /api/contract-templates` | `GET /api/contract-templates/{id}` | `POST /api/contract-templates` | `PUT /api/contract-templates/{id}` | `PATCH /api/contract-templates/{id}` | `DELETE /api/contract-templates/{id}` |
 | `/api/contracts`          | `GET /api/contracts`          | `GET /api/contracts/{id}`          | `POST /api/contracts`          | `PUT /api/contracts/{id}`          | `PATCH /api/contracts/{id}`          | `DELETE /api/contracts/{id}`          |
 | `/api/rents`              | `GET /api/rents`              | `GET /api/rents/{id}`              | `POST /api/rents`              | `PUT /api/rents/{id}`              | `PATCH /api/rents/{id}`              | `DELETE /api/rents/{id}`              |
-| `/api/rent-amendments`    | `GET /api/rent-amendments`    | `GET /api/rent-amendments/{id}`    | `POST /api/rent-amendments`    | `PUT /api/rent-amendments/{id}`    | `PATCH /api/rent-amendments/{id}`    | `DELETE /api/rent-amendments/{id}`    |
+| `/api/rent-amendments` | `GET /api/rent-amendments` | `GET /api/rent-amendments/{id}` | `POST /api/rent-amendments` | Запрещено (409) | Запрещено (409) | Запрещено (409) |
 | `/api/payments`           | `GET /api/payments`           | `GET /api/payments/{id}`           | `POST /api/payments`           | `PUT /api/payments/{id}`           | `PATCH /api/payments/{id}`           | `DELETE /api/payments/{id}`           |
 | `/api/meters`             | `GET /api/meters`             | `GET /api/meters/{id}`             | `POST /api/meters`             | `PUT /api/meters/{id}`             | `PATCH /api/meters/{id}`             | `DELETE /api/meters/{id}`             |
 | `/api/meter-readings`     | `GET /api/meter-readings`     | `GET /api/meter-readings/{id}`     | `POST /api/meter-readings`     | `PUT /api/meter-readings/{id}`     | `PATCH /api/meter-readings/{id}`     | `DELETE /api/meter-readings/{id}`     |
@@ -66,3 +66,16 @@
 - `GET /api/flat-media?rent_id=1` — получение медиафайлов квартиры за период указанной аренды.
 - Параметры `flat_id` и `rent_id` могут использоваться совместно. Если аренда не относится к указанной квартире, возвращается `400`.
 - Принадлежность медиафайла к периоду аренды определяется по полю `created_at`, значение которого должно находиться в интервале от `start_at` до `end_at` включительно.
+
+## Дополнительные соглашения
+
+- `POST /api/rent-amendments` — создание дополнительного соглашения и применение изменений условий аренды.
+- Создание соглашения доступно только арендодателю соответствующей активной аренды.
+- Допускается изменение стоимости аренды, размера депозита, даты окончания и периодичности оплаты.
+- Старые значения автоматически определяются системой, новые передаются в теле запроса.
+- История изменений сохраняется в поле `changes` в формате JSON.
+- Сохранение соглашения и обновление условий аренды выполняются в одной транзакции.
+- Изменения вступают в силу сразу при создании соглашения.
+- Изменение и удаление применённых соглашений запрещено. При соответствующем запросе возвращается `409`.
+- Прямое изменение условий аренды через `PUT /api/rents/{id}` и `PATCH /api/rents/{id}` разрешено только для аренды со статусом `pending`.
+- Удаление аренды, имеющей дополнительные соглашения, запрещено.

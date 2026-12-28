@@ -1873,7 +1873,13 @@ paths:
         - Rents
       operationId: replaceRents
       summary: Полностью заменить rents
-      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      description: >-
+        Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется. Прямое
+        изменение flat_id, tenant_id, start_at, end_at, rent_amount, deposit_amount и rent_period
+        разрешено только для аренды со статусом pending. Для изменения условий активной аренды
+        используйте POST /api/rent-amendments. Фактическое изменение защищённых полей для остальных
+        статусов возвращает 409. Прочие поля и допустимые переходы статусов не блокируются этой
+        проверкой.
       parameters:
         - *id008
       requestBody:
@@ -1924,9 +1930,13 @@ paths:
         - Rents
       operationId: patchRents
       summary: Частично изменить rents
-      description:
-        PATCH используется для установки полей в конкретные значения; повторение такого запроса
-        не порождает дубликатов.
+      description: >-
+        PATCH используется для установки полей в конкретные значения; повторение такого запроса не
+        порождает дубликатов. Прямое изменение flat_id, tenant_id, start_at, end_at, rent_amount,
+        deposit_amount и rent_period разрешено только для аренды со статусом pending. Для изменения
+        условий активной аренды используйте POST /api/rent-amendments. Фактическое изменение
+        защищённых полей для остальных статусов возвращает 409. Прочие поля и допустимые переходы
+        статусов не блокируются этой проверкой.
       parameters:
         - *id008
       requestBody:
@@ -1972,7 +1982,9 @@ paths:
         - Rents
       operationId: deleteRents
       summary: Удалить rents
-      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      description: >-
+        Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+        Удаление аренды, имеющей хотя бы одно допсоглашение, запрещено и возвращает 409.
       parameters:
         - *id008
       responses:
@@ -1997,8 +2009,8 @@ paths:
       operationId: listRentAmendments
       summary: Получить список rent_amendments
       parameters:
-        - $ref: "#/components/parameters/Page"
-        - $ref: "#/components/parameters/Size"
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
         - name: rent_id
           in: query
           required: false
@@ -2014,65 +2026,86 @@ paths:
             type: integer
             format: int64
       responses:
-        "200":
+        '200':
           description: Успешный ответ
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RentAmendmentsPage"
+                $ref: '#/components/schemas/RentAmendmentsPage'
               example:
                 items:
-                  - amendment_id: 1
-                    rent_id: 1
-                    change_date: "2026-12-14"
+                  - amendment_id: 2
+                    rent_id: 6
+                    contract_id: null
+                    change_date: '2026-12-28'
+                    description: Повышение арендной платы
+                    changes:
+                      rent_amount:
+                        old: 30000
+                        new: 35000
                 page: 1
                 size: 1
                 totalElements: 1
                 totalPages: 1
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
     post:
       tags:
         - RentAmendments
       operationId: createRentAmendments
-      summary: Создать rent_amendments
+      summary: Создать и применить допсоглашение
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RentAmendmentsCreate"
-            example: &id061
-              rent_id: 1
+              $ref: '#/components/schemas/RentAmendmentsCreate'
+            example:
+              rent_id: 6
+              description: Повышение арендной платы
+              rent_amount: 35000
       responses:
-        "201":
+        '201':
           description: Ресурс создан
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RentAmendments"
+                $ref: '#/components/schemas/RentAmendments'
               example:
-                amendment_id: 1
-                rent_id: 1
-                change_date: "2026-12-14"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "500":
-          $ref: "#/components/responses/Error500"
+                amendment_id: 2
+                rent_id: 6
+                contract_id: null
+                change_date: '2026-12-28'
+                description: Повышение арендной платы
+                changes:
+                  rent_amount:
+                    old: 30000
+                    new: 35000
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '404':
+          $ref: '#/components/responses/Error404'
+      description: Арендодатель может создать допсоглашение только для своей активной аренды. Передаются
+        новые значения изменяемых полей; старые значения берутся из БД. Изменения применяются сразу и сохраняются
+        вместе с обновлением аренды в одной транзакции. change_date, если указан, должен совпадать с текущей
+        датой сервера. Необходимо хотя бы одно фактическое изменение. null для изменяемого поля означает
+        отсутствие изменения.
   /api/rent-amendments/{id}:
     get:
       tags:
@@ -2080,8 +2113,7 @@ paths:
       operationId: getRentAmendments
       summary: Получить rent_amendments по ID
       parameters:
-        - &id009
-          name: id
+        - name: id
           in: path
           required: true
           description: Идентификатор amendment_id
@@ -2090,133 +2122,110 @@ paths:
             format: int64
             minimum: 1
       responses:
-        "200":
+        '200':
           description: Успешный ответ
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RentAmendments"
+                $ref: '#/components/schemas/RentAmendments'
               example:
-                amendment_id: 1
-                rent_id: 1
-                change_date: "2026-12-14"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "500":
-          $ref: "#/components/responses/Error500"
+                amendment_id: 2
+                rent_id: 6
+                contract_id: null
+                change_date: '2026-12-28'
+                description: Повышение арендной платы
+                changes:
+                  rent_amount:
+                    old: 30000
+                    new: 35000
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
     put:
       tags:
         - RentAmendments
       operationId: replaceRentAmendments
-      summary: Полностью заменить rent_amendments
-      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      summary: Операция запрещена
+      description: 'Операция запрещена: применённые допсоглашения нельзя изменять или удалять. Запрос возвращает
+        409 Conflict.'
       parameters:
-        - *id009
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RentAmendmentsReplace"
-            example: &id064
-              rent_id: 1
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор amendment_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       responses:
-        "200":
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RentAmendments"
-              example:
-                amendment_id: 1
-                rent_id: 1
-                change_date: "2026-12-14"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+      deprecated: true
     patch:
       tags:
         - RentAmendments
       operationId: patchRentAmendments
-      summary: Частично изменить rent_amendments
-      description:
-        PATCH используется для установки полей в конкретные значения; повторение такого запроса
-        не порождает дубликатов.
+      summary: Операция запрещена
+      description: 'Операция запрещена: применённые допсоглашения нельзя изменять или удалять. Запрос возвращает
+        409 Conflict.'
       parameters:
-        - *id009
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RentAmendmentsPatch"
-            example: &id065
-              rent_id: 1
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор amendment_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       responses:
-        "200":
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RentAmendments"
-              example:
-                amendment_id: 1
-                rent_id: 1
-                change_date: "2026-12-14"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+      deprecated: true
     delete:
       tags:
         - RentAmendments
       operationId: deleteRentAmendments
-      summary: Удалить rent_amendments
-      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      summary: Операция запрещена
+      description: 'Операция запрещена: применённые допсоглашения нельзя изменять или удалять. Запрос возвращает
+        409 Conflict.'
       parameters:
-        - *id009
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор amendment_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       responses:
-        "204":
-          description: Удалено, тело ответа отсутствует
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+      deprecated: true
   /api/payments:
     get:
       tags:
@@ -4560,6 +4569,7 @@ components:
         - amendment_id
         - rent_id
         - change_date
+        - changes
       properties:
         amendment_id:
           type: integer
@@ -4570,42 +4580,140 @@ components:
         contract_id:
           type: integer
           format: int64
+          nullable: true
         change_date:
           type: string
           format: date
         description:
           type: string
-          minLength: 1
+          nullable: true
+        changes:
+          type: object
+          readOnly: true
+          description: История фактических изменений; старые записи из миграции могут содержать пустой объект.
+          additionalProperties: false
+          properties:
+            rent_amount:
+              type: object
+              required:
+                - old
+                - new
+              additionalProperties: false
+              properties:
+                old:
+                  type: number
+                new:
+                  type: number
+            deposit_amount:
+              type: object
+              required:
+                - old
+                - new
+              additionalProperties: false
+              properties:
+                old:
+                  type: number
+                  nullable: true
+                new:
+                  type: number
+            end_at:
+              type: object
+              required:
+                - old
+                - new
+              additionalProperties: false
+              properties:
+                old:
+                  type: string
+                  description: Локальные дата и время ISO 8601 без смещения часового пояса.
+                new:
+                  type: string
+                  description: Локальные дата и время ISO 8601 без смещения часового пояса.
+            rent_period:
+              type: object
+              required:
+                - old
+                - new
+              additionalProperties: false
+              properties:
+                old:
+                  type: string
+                  enum:
+                    - hourly
+                    - daily
+                    - monthly
+                new:
+                  type: string
+                  enum:
+                    - hourly
+                    - daily
+                    - monthly
+          example:
+            rent_amount:
+              old: 30000
+              new: 35000
     RentAmendmentsCreate:
       type: object
       additionalProperties: false
-      required: &id062
+      required:
         - rent_id
-      properties: &id063
+      properties:
         rent_id:
           type: integer
           format: int64
         contract_id:
           type: integer
           format: int64
+          description: Необязательная ссылка на документ типа amendment.
+          nullable: true
         change_date:
           type: string
           format: date
+          description: Текущая дата сервера; при отсутствии назначается автоматически.
+          nullable: true
         description:
           type: string
-      example: *id061
-    RentAmendmentsReplace:
-      type: object
-      additionalProperties: false
-      required: *id062
-      properties: *id063
-      example: *id064
-    RentAmendmentsPatch:
-      type: object
-      minProperties: 1
-      additionalProperties: false
-      properties: *id063
-      example: *id065
+          nullable: true
+        rent_amount:
+          type: number
+          maximum: 9999999999999.99
+          multipleOf: 0.01
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        deposit_amount:
+          type: number
+          maximum: 9999999999999.99
+          multipleOf: 0.01
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        end_at:
+          type: string
+          description: Локальные дата и время ISO 8601 без смещения часового пояса. Должны быть позже start_at.
+          example: '2027-12-01T12:00:00'
+          nullable: true
+        rent_period:
+          type: string
+          enum:
+            - hourly
+            - daily
+            - monthly
+            - null
+          nullable: true
+      anyOf:
+        - required:
+            - rent_amount
+        - required:
+            - deposit_amount
+        - required:
+            - end_at
+        - required:
+            - rent_period
+      example:
+        rent_id: 6
+        description: Повышение арендной платы
+        rent_amount: 35000
     RentAmendmentsPage:
       type: object
       required:
@@ -4618,7 +4726,7 @@ components:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/RentAmendments"
+            $ref: '#/components/schemas/RentAmendments'
         page:
           type: integer
           minimum: 0

@@ -1,105 +1,142 @@
 package com.rent.rentsite.controller;
 
 import com.rent.rentsite.entity.RentAmendment;
+import com.rent.rentsite.entity.enums.RentPeriod;
 import com.rent.rentsite.repository.RentAmendmentRepository;
+import com.rent.rentsite.service.RentAmendmentService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/rent-amendments")
 public class RentAmendmentController {
 
     private final RentAmendmentRepository repo;
+    private final RentAmendmentService service;
 
-    public RentAmendmentController(RentAmendmentRepository repo) {
+    public RentAmendmentController(
+        RentAmendmentRepository repo,
+        RentAmendmentService service
+    ) {
         this.repo = repo;
+        this.service = service;
     }
 
     public record RentAmendmentCreate(
-            @NotNull Long rentId,
-            Long contractId,
-            LocalDate changeDate,
-            String description) {}
+        @NotNull Long rentId,
+        Long contractId,
+        LocalDate changeDate,
+        String description,
 
-    public record RentAmendmentPatch(
-            Long rentId,
-            Long contractId,
-            LocalDate changeDate,
-            String description) {}
+        @DecimalMin(value = "0.0", inclusive = false)
+        @Digits(integer = 13, fraction = 2)
+        BigDecimal rentAmount,
 
-    public record RentAmendmentView(Long amendmentId, Long rentId, Long contractId,
-                                    LocalDate changeDate, String description) {
-        static RentAmendmentView of(RentAmendment a) {
-            return new RentAmendmentView(a.getAmendmentId(), a.getRentId(),
-                    a.getContractId(), a.getChangeDate(), a.getDescription());
+        @DecimalMin(value = "0.0", inclusive = false)
+        @Digits(integer = 13, fraction = 2)
+        BigDecimal depositAmount,
+
+        LocalDateTime endAt,
+        RentPeriod rentPeriod
+    ) {}
+
+    public record RentAmendmentView(
+        Long amendmentId,
+        Long rentId,
+        Long contractId,
+        LocalDate changeDate,
+        String description,
+        Map<String, Map<String, Object>> changes
+    ) {
+        static RentAmendmentView of(RentAmendment amendment) {
+            return new RentAmendmentView(
+                amendment.getAmendmentId(),
+                amendment.getRentId(),
+                amendment.getContractId(),
+                amendment.getChangeDate(),
+                amendment.getDescription(),
+                amendment.getChanges()
+            );
         }
     }
 
     @GetMapping
-    public PageResponse<RentAmendmentView> list(@RequestParam(defaultValue = "0") int page,
-                                                @RequestParam(defaultValue = "20") int size,
-                                                @RequestParam(name = "rent_id", required = false) Long rentId,
-                                                @RequestParam(name = "contract_id", required = false) Long contractId) {
+    public PageResponse<RentAmendmentView> list(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size,
+        @RequestParam(name = "rent_id", required = false) Long rentId,
+        @RequestParam(name = "contract_id", required = false) Long contractId
+    ) {
         var p = PageRequest.of(page, size);
-        var r = rentId != null ? repo.findByRentId(rentId, p)
-                : contractId != null ? repo.findByContractId(contractId, p)
-                : repo.findAll(p);
+
+        var r =
+            rentId != null
+                ? repo.findByRentId(rentId, p)
+                : contractId != null
+                  ? repo.findByContractId(contractId, p)
+                  : repo.findAll(p);
+
         return PageResponse.of(r.map(RentAmendmentView::of));
     }
 
     @GetMapping("/{id}")
     public RentAmendmentView get(@PathVariable Long id) {
-        return RentAmendmentView.of(repo.findById(id).orElseThrow(
-                () -> new EntityNotFoundException("RentAmendment " + id + " not found")));
+        return RentAmendmentView.of(
+            repo
+                .findById(id)
+                .orElseThrow(() ->
+                    new EntityNotFoundException(
+                        "RentAmendment " + id + " not found"
+                    )
+                )
+        );
     }
 
     @PostMapping
     public ResponseEntity<RentAmendmentView> create(
-            @Valid @RequestBody RentAmendmentCreate dto) {
-        RentAmendment a = new RentAmendment();
-        a.setRentId(dto.rentId());
-        a.setContractId(dto.contractId());
-        if (dto.changeDate() != null) a.setChangeDate(dto.changeDate());
-        a.setDescription(dto.description());
-        return ResponseEntity.status(201).body(RentAmendmentView.of(repo.save(a)));
+        @Valid @RequestBody RentAmendmentCreate dto,
+        Authentication authentication
+    ) {
+        RentAmendment amendment = service.create(
+            dto.rentId(),
+            dto.contractId(),
+            dto.changeDate(),
+            dto.description(),
+            dto.rentAmount(),
+            dto.depositAmount(),
+            dto.endAt(),
+            dto.rentPeriod(),
+            authentication
+        );
+
+        return ResponseEntity.status(201).body(RentAmendmentView.of(amendment));
     }
 
-    @PutMapping("/{id}")
-    public RentAmendmentView replace(@PathVariable Long id,
-                                     @Valid @RequestBody RentAmendmentCreate dto) {
-        RentAmendment a = repo.findById(id).orElseThrow(
-                () -> new EntityNotFoundException("RentAmendment " + id + " not found"));
-        a.setRentId(dto.rentId());
-        a.setContractId(dto.contractId());
-        if (dto.changeDate() != null) a.setChangeDate(dto.changeDate());
-        a.setDescription(dto.description());
-        return RentAmendmentView.of(repo.save(a));
-    }
-
-    @PatchMapping("/{id}")
-    public RentAmendmentView patch(@PathVariable Long id,
-                                   @Valid @RequestBody RentAmendmentPatch dto) {
-        RentAmendment a = repo.findById(id).orElseThrow(
-                () -> new EntityNotFoundException("RentAmendment " + id + " not found"));
-        if (dto.rentId() != null) a.setRentId(dto.rentId());
-        if (dto.contractId() != null) a.setContractId(dto.contractId());
-        if (dto.changeDate() != null) a.setChangeDate(dto.changeDate());
-        if (dto.description() != null) a.setDescription(dto.description());
-        return RentAmendmentView.of(repo.save(a));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!repo.existsById(id)) {
-            throw new EntityNotFoundException("RentAmendment " + id + " not found");
+    @RequestMapping(
+        value = "/{id}",
+        method = {
+            RequestMethod.PUT,
+            RequestMethod.PATCH,
+            RequestMethod.DELETE,
         }
-        repo.deleteById(id);
-        return ResponseEntity.noContent().build();
+    )
+    public void rejectModification(@PathVariable Long id) {
+        throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "Применённые допсоглашения нельзя изменять или удалять"
+        );
     }
 }
