@@ -979,6 +979,10 @@ paths:
         - FlatMedia
       operationId: listFlatMedia
       summary: Получить список flat_media
+      description: >-
+        Возвращает медиа квартиры. При указании rent_id выбираются записи квартиры соответствующей
+        аренды, у которых created_at находится в интервале от start_at до end_at включительно. Если
+        одновременно указан flat_id, он должен совпадать с квартирой аренды (иначе 400).
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Size"
@@ -986,6 +990,15 @@ paths:
           in: query
           required: false
           description: Фильтрация по flat_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: rent_id
+          in: query
+          required: false
+          description: >-
+            Идентификатор аренды. Фильтрация по квартире и времени создания медиа в пределах периода
+            аренды.
           schema:
             type: integer
             format: int64
@@ -1013,6 +1026,8 @@ paths:
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
     post:
@@ -1020,6 +1035,10 @@ paths:
         - FlatMedia
       operationId: createFlatMedia
       summary: Создать flat_media
+      description: >-
+        Арендодатель может добавлять медиа к своей квартире. Арендатор может добавлять медиа к
+        квартире, которую арендует по договору со статусом active. Время создания фиксируется
+        сервером.
       requestBody:
         required: true
         content:
@@ -1049,6 +1068,8 @@ paths:
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
         "422":

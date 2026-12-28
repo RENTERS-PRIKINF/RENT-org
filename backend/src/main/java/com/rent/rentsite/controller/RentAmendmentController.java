@@ -9,7 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/rent-amendments")
@@ -24,17 +24,17 @@ public class RentAmendmentController {
     public record RentAmendmentCreate(
             @NotNull Long rentId,
             Long contractId,
-            LocalDateTime changeDate,
+            LocalDate changeDate,
             String description) {}
 
     public record RentAmendmentPatch(
             Long rentId,
             Long contractId,
-            LocalDateTime changeDate,
+            LocalDate changeDate,
             String description) {}
 
     public record RentAmendmentView(Long amendmentId, Long rentId, Long contractId,
-                                    LocalDateTime changeDate, String description) {
+                                    LocalDate changeDate, String description) {
         static RentAmendmentView of(RentAmendment a) {
             return new RentAmendmentView(a.getAmendmentId(), a.getRentId(),
                     a.getContractId(), a.getChangeDate(), a.getDescription());

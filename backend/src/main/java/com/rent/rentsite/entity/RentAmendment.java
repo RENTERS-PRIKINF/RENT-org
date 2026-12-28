@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "rent_amendments")
@@ -26,7 +26,7 @@ public class RentAmendment {
     private Long contractId;
 
     @Column(name = "change_date", nullable = false)
-    private LocalDateTime changeDate;
+    private LocalDate changeDate;
 
     @Column(name = "description", columnDefinition = "text")
     private String description;

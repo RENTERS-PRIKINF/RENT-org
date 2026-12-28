@@ -7,7 +7,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface RentRepository extends JpaRepository<Rent, Long> {
-
     Page<Rent> findByFlatId(Long flatId, Pageable pageable);
 
     Page<Rent> findByTenantId(Long tenantId, Pageable pageable);
@@ -17,4 +16,9 @@ public interface RentRepository extends JpaRepository<Rent, Long> {
     Page<Rent> findByStatus(RentStatus status, Pageable pageable);
 
     boolean existsByFlatIdAndStatus(Long flatId, RentStatus status);
+    boolean existsByFlatIdAndTenantIdAndStatus(
+        Long flatId,
+        Long tenantId,
+        RentStatus status
+    );
 }

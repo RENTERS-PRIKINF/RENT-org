@@ -12,7 +12,7 @@ import com.rent.rentsite.entity.enums.PaymentStatus;
 import com.rent.rentsite.entity.enums.PaymentType;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "payments")
@@ -30,7 +30,7 @@ public class Payment {
     private Long rentId;
 
     @Column(name = "payment_date", nullable = false)
-    private LocalDateTime paymentDate = LocalDateTime.now();
+    private LocalDate paymentDate = LocalDate.now();
 
     @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal amount;

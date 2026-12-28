@@ -6,7 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -34,5 +34,5 @@ public class Meter {
     private String serialNumber;
 
     @Column(name = "verification_date")
-    private LocalDateTime verificationDate;
+    private LocalDate verificationDate;
 }

@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 @RestController
@@ -38,7 +38,7 @@ public class PaymentController {
 
     public record PaymentCreate(
             @NotNull Long rentId,
-            LocalDateTime paymentDate,
+            LocalDate paymentDate,
             @NotNull @DecimalMin(value = "0.0", inclusive = false) BigDecimal amount,
             @NotNull PaymentType type,
             @NotNull PaymentDirection direction,
@@ -46,7 +46,7 @@ public class PaymentController {
 
     public record PaymentPatch(
             Long rentId,
-            LocalDateTime paymentDate,
+            LocalDate paymentDate,
             @DecimalMin(value = "0.0", inclusive = false) BigDecimal amount,
             PaymentType type,
             PaymentDirection direction,
@@ -55,7 +55,7 @@ public class PaymentController {
     public record PaymentView(
             Long paymentId,
             Long rentId,
-            LocalDateTime paymentDate,
+            LocalDate paymentDate,
             BigDecimal amount,
             PaymentType type,
             PaymentDirection direction,

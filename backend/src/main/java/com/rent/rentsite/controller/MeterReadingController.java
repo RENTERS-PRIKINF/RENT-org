@@ -12,7 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/meter-readings")
@@ -26,19 +26,19 @@ public class MeterReadingController {
 
     public record MeterReadingCreate(
             @NotNull Long meterId,
-            LocalDateTime readingDate,
+            LocalDate readingDate,
             @NotNull @DecimalMin(value = "0.0", inclusive = true) BigDecimal value,
             @Size(max = 500) String photoUrl,
             @NotNull Long enteredBy) {}
 
     public record MeterReadingPatch(
             Long meterId,
-            LocalDateTime readingDate,
+            LocalDate readingDate,
             @DecimalMin(value = "0.0", inclusive = true) BigDecimal value,
             @Size(max = 500) String photoUrl,
             Long enteredBy) {}
 
-    public record MeterReadingView(Long readingId, Long meterId, LocalDateTime readingDate,
+    public record MeterReadingView(Long readingId, Long meterId, LocalDate readingDate,
                                    BigDecimal value, String photoUrl, Long enteredBy) {
         static MeterReadingView of(MeterReading r) {
             return new MeterReadingView(r.getReadingId(), r.getMeterId(),
