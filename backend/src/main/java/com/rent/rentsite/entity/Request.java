@@ -1,15 +1,14 @@
 package com.rent.rentsite.entity;
 
+import com.rent.rentsite.converter.RequestStatusConverter;
 import com.rent.rentsite.entity.enums.RequestStatus;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnTransformer;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "requests")
@@ -36,8 +35,16 @@ public class Request {
     @Column(name = "description", nullable = false, columnDefinition = "text")
     private String description;
 
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "status", nullable = false, columnDefinition = "request_status")
+    @Convert(converter = RequestStatusConverter.class)
+    @ColumnTransformer(
+        read = "CAST(status AS text)",
+        write = "CAST(? AS request_status)"
+    )
+    @Column(
+        name = "status",
+        nullable = false,
+        columnDefinition = "request_status"
+    )
     private RequestStatus status = RequestStatus.new_;
 
     @Column(name = "resolved_at")

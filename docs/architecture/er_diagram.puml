@@ -62,10 +62,22 @@ package "Real Estate" {
     media_type : media_type
     created_at : timestamptz
   }
+  class flat_items {
+    + item_id : bigint <<PK>>
+    --
+    flat_id : bigint <<FK>>
+    name : varchar(255)
+    quantity : integer
+    condition : text
+    photo_url : varchar(500)
+    description : text
+    replacement_required : boolean
+  }
 }
 
 landlords -right-> flats
 flats -down-> flat_media
+flats -down-> flat_items
 
 package "Contracts" {
   class contract_templates {
@@ -112,6 +124,7 @@ package "Rents" {
     contract_id : bigint <<FK>>
     change_date : date
     description : text
+    changes : jsonb
   }
 }
 
@@ -173,10 +186,19 @@ package "Requests" {
     status : request_status
     resolved_at : timestamptz
   }
+  class request_media {
+    + media_id : bigint <<PK>>
+    --
+    request_id : bigint <<FK>>
+    file_url : varchar(500)
+    media_type : media_type
+    created_at : timestamptz
+  }
 }
 
 flats   -right-> requests
 tenants -down-> requests
+requests -down-> request_media
 
 package "Notifications" {
   class notifications {

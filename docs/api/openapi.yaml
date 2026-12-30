@@ -21,6 +21,8 @@ tags:
     description: Ресурс flats
   - name: FlatMedia
     description: Ресурс flat_media
+  - name: FlatItems
+    description: Реестр имущества квартиры
   - name: ContractTemplates
     description: Ресурс contract_templates
   - name: Contracts
@@ -37,6 +39,8 @@ tags:
     description: Ресурс meter_readings
   - name: Requests
     description: Ресурс requests
+  - name: RequestMedia
+    description: Медиафайлы заявок
   - name: Notifications
     description: Ресурс notifications
 security:
@@ -1226,6 +1230,277 @@ paths:
           $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flat-items:
+    get:
+      tags:
+        - FlatItems
+      operationId: listFlatItems
+      summary: Получить список имущества
+      description: Доступно владельцу квартиры или арендатору с активной арендой этой квартиры. Параметр flat_id обязателен.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: flat_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор квартиры.
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItemsPage"
+              example:
+                items:
+                  - item_id: 1
+                    flat_id: 6
+                    name: Диван
+                    quantity: 1
+                    condition: Хорошее состояние, потёртость на левом подлокотнике
+                    photo_url: https://example.com/sofa.jpg
+                    description: Угловой диван
+                    replacement_required: false
+                page: 0
+                size: 20
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - FlatItems
+      operationId: createFlatItem
+      summary: Добавить имущество
+      description: Доступно только арендодателю, которому принадлежит квартира. Если replacement_required не указан или равен null, устанавливается false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatItemsCreate"
+            example:
+              flat_id: 6
+              name: Диван
+              quantity: 1
+              condition: Хорошее состояние, потёртость на левом подлокотнике
+              photo_url: https://example.com/sofa.jpg
+              description: Угловой диван
+              replacement_required: false
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItems"
+              example:
+                item_id: 1
+                flat_id: 6
+                name: Диван
+                quantity: 1
+                condition: Хорошее состояние, потёртость на левом подлокотнике
+                photo_url: https://example.com/sofa.jpg
+                description: Угловой диван
+                replacement_required: false
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flat-items/{id}:
+    get:
+      tags:
+        - FlatItems
+      operationId: getFlatItem
+      summary: Получить имущество по ID
+      description: Доступно владельцу квартиры или арендатору с активной арендой этой квартиры.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор позиции имущества.
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItems"
+              example:
+                item_id: 1
+                flat_id: 6
+                name: Диван
+                quantity: 1
+                condition: Хорошее состояние, потёртость на левом подлокотнике
+                photo_url: https://example.com/sofa.jpg
+                description: Угловой диван
+                replacement_required: false
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - FlatItems
+      operationId: replaceFlatItem
+      summary: Полностью обновить имущество
+      description: Доступно только арендодателю, которому принадлежит квартира. Перенос в другую квартиру запрещён. Необязательные photo_url и description можно очистить, передав null или опустив поле. Если replacement_required отсутствует или равен null, устанавливается false.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор позиции имущества.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatItemsCreate"
+            example:
+              flat_id: 6
+              name: Диван
+              quantity: 1
+              condition: Хорошее состояние, потёртость на левом подлокотнике
+              photo_url: https://example.com/sofa.jpg
+              description: Угловой диван
+              replacement_required: false
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItems"
+              example:
+                item_id: 1
+                flat_id: 6
+                name: Диван
+                quantity: 1
+                condition: Хорошее состояние, потёртость на левом подлокотнике
+                photo_url: https://example.com/sofa.jpg
+                description: Угловой диван
+                replacement_required: false
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - FlatItems
+      operationId: patchFlatItem
+      summary: Частично обновить имущество
+      description: Доступно только арендодателю, которому принадлежит квартира. Перенос в другую квартиру запрещён. Отсутствующие поля и null игнорируются.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор позиции имущества.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatItemsPatch"
+            example:
+              condition: Повреждён левый подлокотник
+              replacement_required: true
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItems"
+              example:
+                item_id: 1
+                flat_id: 6
+                name: Диван
+                quantity: 1
+                condition: Повреждён левый подлокотник
+                photo_url: https://example.com/sofa.jpg
+                description: Угловой диван
+                replacement_required: true
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - FlatItems
+      operationId: deleteFlatItem
+      summary: Удалить имущество
+      description: Доступно только арендодателю, которому принадлежит квартира.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор позиции имущества.
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
   /api/contract-templates:
@@ -3040,10 +3315,10 @@ paths:
         - name: status
           in: query
           required: false
-          description: Фильтрация по status (точное совпадение)
+          description: Статус заявки. Значение new соответствует Java new_.
           schema:
             type: string
-            enum: &id084
+            enum:
               - new
               - pending
               - done
@@ -3058,13 +3333,14 @@ paths:
               example:
                 items:
                   - request_id: 1
-                    flat_id: 1
-                    tenant_id: 1
-                    created_at: "2026-12-14T10:00:00Z"
-                    description: Описание
+                    flat_id: 6
+                    tenant_id: 4
+                    description: Протекает кран на кухне
+                    created_at: "2026-12-30T15:00:00"
                     status: new
-                page: 1
-                size: 1
+                    resolved_at: null
+                page: 0
+                size: 20
                 totalElements: 1
                 totalPages: 1
         "400":
@@ -3075,6 +3351,7 @@ paths:
           $ref: "#/components/responses/Error403"
         "500":
           $ref: "#/components/responses/Error500"
+      description: 'Арендодатель видит заявки только по своим квартирам, арендатор — только собственные заявки, в том числе закрытые. Фильтры имеют приоритет: flat_id, tenant_id, status. Если передано несколько фильтров, применяется первый по этому приоритету. Пагинация выполняется по доступным данным.'
     post:
       tags:
         - Requests
@@ -3086,10 +3363,10 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/RequestsCreate"
-            example: &id085
-              flat_id: 1
-              tenant_id: 1
-              description: Описание
+            example:
+              flat_id: 6
+              tenant_id: 4
+              description: Протекает кран на кухне
       responses:
         "201":
           description: Ресурс создан
@@ -3099,11 +3376,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
                 status: new
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3116,6 +3394,7 @@ paths:
           $ref: "#/components/responses/Error422"
         "500":
           $ref: "#/components/responses/Error500"
+      description: Арендодатель может создавать заявки для своей квартиры и её действующего арендатора, арендатор — только от своего имени для квартиры с активной арендой. Система устанавливает статус new. Отсутствие активной аренды возвращает 409.
   /api/requests/{id}:
     get:
       tags:
@@ -3123,8 +3402,7 @@ paths:
       operationId: getRequests
       summary: Получить requests по ID
       parameters:
-        - &id013
-          name: id
+        - name: id
           in: path
           required: true
           description: Идентификатор request_id
@@ -3141,11 +3419,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
                 status: new
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3156,24 +3435,32 @@ paths:
           $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
+      description: Доступно владельцу квартиры или указанному в заявке арендатору независимо от статуса заявки.
     put:
       tags:
         - Requests
       operationId: replaceRequests
       summary: Полностью заменить requests
-      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      description: Только арендодатель соответствующей квартиры. Изменяется описание незакрытой заявки; flat_id и tenant_id обязательны, но должны совпадать с существующими значениями. Статус не изменяется. Закрытая заявка или попытка сменить принадлежность возвращает 409.
       parameters:
-        - *id013
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор request_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/RequestsReplace"
-            example: &id088
-              flat_id: 1
-              tenant_id: 1
-              description: Описание
+            example:
+              flat_id: 6
+              tenant_id: 4
+              description: Протекает кран на кухне
       responses:
         "200":
           description: Успешный ответ
@@ -3183,11 +3470,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
                 status: new
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3207,19 +3495,24 @@ paths:
         - Requests
       operationId: patchRequests
       summary: Частично изменить requests
-      description:
-        PATCH используется для установки полей в конкретные значения; повторение такого запроса
-        не порождает дубликатов.
+      description: 'Только арендодатель соответствующей квартиры. Обновляется описание и/или статус незакрытой заявки. Отсутствующие поля и null игнорируются. Изменение flat_id и tenant_id запрещено. Переходы: new → pending, rejected; pending → done, rejected. Недопустимый переход, закрытая заявка или смена принадлежности возвращает 409.'
       parameters:
-        - *id013
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор request_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/RequestsPatch"
-            example: &id089
-              flat_id: 1
+            example:
+              description: Уточнено описание
       responses:
         "200":
           description: Успешный ответ
@@ -3229,11 +3522,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
                 status: new
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3253,12 +3547,182 @@ paths:
         - Requests
       operationId: deleteRequests
       summary: Удалить requests
-      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      description: Только арендодатель соответствующей квартиры. Удаление разрешено исключительно для new и pending; связанные записи request_media удаляются каскадно. Для done и rejected возвращается 409.
       parameters:
-        - *id013
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор request_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       responses:
         "204":
-          description: Удалено, тело ответа отсутствует
+          description: Ресурс удалён
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/request-media:
+    get:
+      tags:
+        - RequestMedia
+      operationId: listRequestMedia
+      summary: Получить медиа заявки
+      description: Список медиа конкретной заявки. Параметр request_id обязателен. Доступно владельцу квартиры или указанному в заявке арендатору независимо от статуса заявки.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: request_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор заявки.
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestMediaPage"
+              example:
+                items:
+                  - media_id: 1
+                    request_id: 1
+                    file_url: https://example.com/media/repair.jpg
+                    media_type: picture
+                    created_at: "2026-12-30T15:05:00"
+                page: 0
+                size: 20
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - RequestMedia
+      operationId: createRequestMedia
+      summary: Добавить медиа заявки
+      description: Владелец квартиры и указанный в заявке арендатор могут добавлять ссылки на фото и видео только к заявкам со статусом new или pending. Для закрытых заявок возвращается 409. Содержимое файла не загружается.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestMediaCreate"
+            example:
+              request_id: 1
+              file_url: https://example.com/media/repair.jpg
+              media_type: picture
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestMedia"
+              example:
+                media_id: 1
+                request_id: 1
+                file_url: https://example.com/media/repair.jpg
+                media_type: picture
+                created_at: "2026-12-30T15:05:00"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/request-media/{id}:
+    get:
+      tags:
+        - RequestMedia
+      operationId: getRequestMedia
+      summary: Получить медиа по ID
+      description: Доступно владельцу квартиры или указанному в заявке арендатору независимо от статуса заявки.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор медиафайла заявки.
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestMedia"
+              example:
+                media_id: 1
+                request_id: 1
+                file_url: https://example.com/media/repair.jpg
+                media_type: picture
+                created_at: "2026-12-30T15:05:00"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - RequestMedia
+      operationId: deleteRequestMedia
+      summary: Удалить медиа заявки
+      description: Только арендодатель соответствующей квартиры, только для заявок со статусом new или pending. Для закрытых заявок возвращается 409. Удаляется запись со ссылкой, а не физический файл.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор медиафайла заявки.
+      responses:
+        "204":
+          description: Ресурс удалён
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3648,9 +4112,7 @@ paths:
         - Requests
       operationId: changeRequestsStatus
       summary: Изменить состояние requests
-      description:
-        Допустимость перехода состояния проверяется бизнес-логикой. Недопустимый переход возвращает
-        409.
+      description: 'Только арендодатель соответствующей квартиры. Допустимые переходы: new → pending, rejected; pending → done, rejected. При done или rejected заполняется resolved_at. Повторный или недопустимый переход возвращает 409.'
       parameters:
         - name: id
           in: path
@@ -3666,7 +4128,7 @@ paths:
             schema:
               $ref: "#/components/schemas/RequestsStatusChange"
             example:
-              status: new
+              status: pending
       responses:
         "200":
           description: Успешный ответ
@@ -3676,11 +4138,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
-                status: new
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
+                status: pending
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -4236,6 +4699,165 @@ components:
           type: integer
           minimum: 0
           format: int64
+        totalPages:
+          type: integer
+          minimum: 0
+    FlatItemsCreate:
+      type: object
+      required:
+        - flat_id
+        - name
+        - quantity
+        - condition
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Непустое наименование.
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        condition:
+          type: string
+          minLength: 1
+          description: Непустое текстовое описание состояния имущества.
+        photo_url:
+          type: string
+          maxLength: 500
+          description: Необязательная ссылка на фотографию.
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        replacement_required:
+          type: boolean
+          default: false
+          nullable: true
+      example:
+        flat_id: 6
+        name: Диван
+        quantity: 1
+        condition: Хорошее состояние, потёртость на левом подлокотнике
+        photo_url: https://example.com/sofa.jpg
+        description: Угловой диван
+        replacement_required: false
+    FlatItemsPatch:
+      type: object
+      description: Переданные значения, отличные от null, заменяют текущие; null и отсутствующие поля игнорируются. Для очистки необязательных полей используется PUT.
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+          nullable: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Непустое наименование.
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        condition:
+          type: string
+          minLength: 1
+          description: Непустое текстовое описание состояния имущества.
+          nullable: true
+        photo_url:
+          type: string
+          maxLength: 500
+          description: Необязательная ссылка на фотографию.
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        replacement_required:
+          type: boolean
+          nullable: true
+      example:
+        condition: Повреждён левый подлокотник
+        replacement_required: true
+    FlatItems:
+      type: object
+      required:
+        - item_id
+        - flat_id
+        - name
+        - quantity
+        - condition
+        - replacement_required
+      properties:
+        item_id:
+          type: integer
+          format: int64
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Непустое наименование.
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        condition:
+          type: string
+          minLength: 1
+          description: Непустое текстовое описание состояния имущества.
+        photo_url:
+          type: string
+          maxLength: 500
+          description: Необязательная ссылка на фотографию.
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        replacement_required:
+          type: boolean
+      example:
+        item_id: 1
+        flat_id: 6
+        name: Диван
+        quantity: 1
+        condition: Хорошее состояние, потёртость на левом подлокотнике
+        photo_url: https://example.com/sofa.jpg
+        description: Угловой диван
+        replacement_required: false
+    FlatItemsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlatItems"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
         totalPages:
           type: integer
           minimum: 0
@@ -5028,14 +5650,6 @@ components:
           minimum: 0
     Requests:
       type: object
-      description: Представление ресурса requests
-      required:
-        - request_id
-        - flat_id
-        - tenant_id
-        - created_at
-        - description
-        - status
       properties:
         request_id:
           type: integer
@@ -5043,53 +5657,121 @@ components:
         flat_id:
           type: integer
           format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
         tenant_id:
           type: integer
           format: int64
-        created_at:
-          type: string
-          format: date-time
+          description: Идентификатор арендатора, к которому относится заявка; после создания не изменяется.
         description:
           type: string
           minLength: 1
+          description: Непустое описание заявки.
+        created_at:
+          type: string
+          format: date-time
+          description: Дата и время создания, LocalDateTime.
         status:
           type: string
-          enum: *id084
+          enum:
+            - new
+            - pending
+            - done
+            - rejected
         resolved_at:
           type: string
           format: date-time
-    RequestsCreate:
-      type: object
-      additionalProperties: false
-      required: &id086
+          nullable: true
+      example:
+        request_id: 1
+        flat_id: 6
+        tenant_id: 4
+        description: Протекает кран на кухне
+        created_at: "2026-12-30T15:00:00"
+        status: new
+        resolved_at: null
+      required:
+        - request_id
         - flat_id
         - tenant_id
+        - created_at
         - description
-      properties: &id087
+        - status
+    RequestsCreate:
+      type: object
+      properties:
         flat_id:
           type: integer
           format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
         tenant_id:
           type: integer
           format: int64
+          description: Идентификатор арендатора, к которому относится заявка; после создания не изменяется.
         description:
           type: string
-        status:
-          type: string
-          enum: *id084
-      example: *id085
+          minLength: 1
+          description: Непустое описание заявки.
+      example:
+        flat_id: 6
+        tenant_id: 4
+        description: Протекает кран на кухне
+      required:
+        - flat_id
+        - tenant_id
+        - description
     RequestsReplace:
       type: object
-      additionalProperties: false
-      required: *id086
-      properties: *id087
-      example: *id088
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+        tenant_id:
+          type: integer
+          format: int64
+          description: Идентификатор арендатора, к которому относится заявка; после создания не изменяется.
+        description:
+          type: string
+          minLength: 1
+          description: Непустое описание заявки.
+      example:
+        flat_id: 6
+        tenant_id: 4
+        description: Протекает кран на кухне
+      required:
+        - flat_id
+        - tenant_id
+        - description
     RequestsPatch:
       type: object
-      minProperties: 1
-      additionalProperties: false
-      properties: *id087
-      example: *id089
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+          nullable: true
+        tenant_id:
+          type: integer
+          format: int64
+          description: Идентификатор арендатора, к которому относится заявка; после создания не изменяется.
+          nullable: true
+        description:
+          type: string
+          minLength: 1
+          description: Непустое описание заявки.
+          nullable: true
+        status:
+          type: string
+          enum:
+            - new
+            - pending
+            - done
+            - rejected
+          description: Допустимый следующий статус заявки.
+          nullable: true
+      description: Отсутствующие поля и null игнорируются; принадлежность заявки неизменна.
+      example:
+        description: Уточнено описание
     RequestsPage:
       type: object
       required:
@@ -5116,6 +5798,93 @@ components:
         totalPages:
           type: integer
           minimum: 0
+    RequestMediaCreate:
+      type: object
+      properties:
+        request_id:
+          type: integer
+          format: int64
+          description: Идентификатор заявки.
+        file_url:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Непустая ссылка на медиафайл.
+        media_type:
+          type: string
+          enum:
+            - picture
+            - video
+      example:
+        request_id: 1
+        file_url: https://example.com/media/repair.jpg
+        media_type: picture
+      required:
+        - request_id
+        - file_url
+        - media_type
+    RequestMedia:
+      type: object
+      properties:
+        media_id:
+          type: integer
+          format: int64
+        request_id:
+          type: integer
+          format: int64
+          description: Идентификатор заявки.
+        file_url:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Непустая ссылка на медиафайл.
+        media_type:
+          type: string
+          enum:
+            - picture
+            - video
+        created_at:
+          type: string
+          format: date-time
+          description: Дата и время добавления, LocalDateTime.
+      example:
+        media_id: 1
+        request_id: 1
+        file_url: https://example.com/media/repair.jpg
+        media_type: picture
+        created_at: "2026-12-30T15:05:00"
+      required:
+        - media_id
+        - request_id
+        - file_url
+        - media_type
+        - created_at
+    RequestMediaPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequestMedia"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
     Notifications:
       type: object
       description: Представление ресурса notifications
@@ -5230,13 +5999,19 @@ components:
           enum: *id054
     RequestsStatusChange:
       type: object
-      additionalProperties: false
-      required:
-        - status
       properties:
         status:
           type: string
-          enum: *id084
+          enum:
+            - new
+            - pending
+            - done
+            - rejected
+          description: Допустимый следующий статус заявки.
+      example:
+        status: pending
+      required:
+        - status
     NotificationsStatusChange:
       type: object
       additionalProperties: false

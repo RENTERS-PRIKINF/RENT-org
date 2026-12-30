@@ -5,7 +5,9 @@ import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 @Converter
-public class RequestStatusConverter implements AttributeConverter<RequestStatus, String> {
+public class RequestStatusConverter
+    implements AttributeConverter<RequestStatus, String>
+{
 
     @Override
     public String convertToDatabaseColumn(RequestStatus attribute) {
@@ -30,7 +32,9 @@ public class RequestStatusConverter implements AttributeConverter<RequestStatus,
             case "pending" -> RequestStatus.pending;
             case "done" -> RequestStatus.done;
             case "rejected" -> RequestStatus.rejected;
-            default -> throw new IllegalArgumentException("Unknown request status: " + dbData);
+            default -> throw new IllegalArgumentException(
+                "Unknown request status: " + dbData
+            );
         };
     }
 }
