@@ -11,6 +11,8 @@ servers:
   - url: http://localhost:4010
     description: Локальный mock-сервер Prism (этап 2)
 tags:
+  - name: Auth
+    description: Регистрация и вход
   - name: Users
     description: Ресурс users
   - name: Landlords
@@ -46,6 +48,64 @@ tags:
 security:
   - bearerAuth: []
 paths:
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      operationId: register
+      summary: Зарегистрировать пользователя
+      description: Публичная регистрация. Для роли tenant обязателен действительный invite_code, для landlord код не передаётся. При регистрации арендатора создаются user и tenant, применяется приглашение в одной транзакции. При ошибке изменения откатываются. JWT получается отдельно через login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Пользователь зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPublic"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      operationId: login
+      summary: Авторизоваться и получить JWT
+      description: Публичный вход по email и паролю. При неверных учётных данных возвращается 401.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
   /api/users:
     get:
       tags:
@@ -1991,6 +2051,7 @@ paths:
         - Rents
       operationId: listRents
       summary: Получить список rents
+      description: Арендодатель видит только аренды своих квартир, арендатор — только назначенные ему аренды. При нескольких фильтрах применяется первый по приоритету flat_id, tenant_id, contract_id, status.
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Size"
@@ -2060,6 +2121,8 @@ paths:
         - Rents
       operationId: createRents
       summary: Создать rents
+      description: >-
+        Доступно арендодателю своей квартиры. Аренда создаётся со статусом pending независимо от переданного status. При наличии tenant_id назначается существующий арендатор, код не создаётся. Если tenant_id отсутствует или null, создаётся одноразовое приглашение на 24 часа; исходный код и срок действия возвращаются в ответе.
       requestBody:
         required: true
         content:
@@ -2068,9 +2131,8 @@ paths:
               $ref: "#/components/schemas/RentsCreate"
             example: &id056
               flat_id: 1
-              tenant_id: 1
               start_at: "2026-12-14T10:00:00Z"
-              end_at: "2026-12-14T10:00:00Z"
+              end_at: "2026-12-15T10:00:00Z"
               rent_amount: 45.5
               rent_period: hourly
       responses:
@@ -2079,22 +2141,26 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Rents"
+                $ref: "#/components/schemas/RentsCreated"
               example:
                 rent_id: 1
                 flat_id: 1
-                tenant_id: 1
+                tenant_id: null
                 start_at: "2026-12-14T10:00:00Z"
-                end_at: "2026-12-14T10:00:00Z"
+                end_at: "2026-12-15T10:00:00Z"
                 rent_amount: 45.5
-                status: active
+                status: pending
                 rent_period: hourly
+                invite_code: aB3dE5fG7hJ9kL2mN4pQ6w
+                invite_expires_at: "2026-12-15T10:00:00Z"
         "400":
           $ref: "#/components/responses/Error400"
         "401":
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
         "422":
@@ -2107,6 +2173,7 @@ paths:
         - Rents
       operationId: getRents
       summary: Получить rents по ID
+      description: Арендодатель видит только аренды своих квартир, арендатор — только назначенные ему аренды.
       parameters:
         - &id008
           name: id
@@ -2149,12 +2216,7 @@ paths:
       operationId: replaceRents
       summary: Полностью заменить rents
       description: >-
-        Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется. Прямое
-        изменение flat_id, tenant_id, start_at, end_at, rent_amount, deposit_amount и rent_period
-        разрешено только для аренды со статусом pending. Для изменения условий активной аренды
-        используйте POST /api/rent-amendments. Фактическое изменение защищённых полей для остальных
-        статусов возвращает 409. Прочие поля и допустимые переходы статусов не блокируются этой
-        проверкой.
+        Доступно только арендодателю соответствующей квартиры. Изменение tenant_id запрещено: указание арендатора возможно при создании аренды либо принятии приглашения. Непереданный или null tenant_id сохраняет текущего арендатора. Изменение flat_id при наличии неотозванного приглашения запрещено. Прямое изменение flat_id, start_at, end_at, rent_amount, deposit_amount и rent_period допустимо только при pending. Для изменения условий активной аренды используйте POST /api/rent-amendments. Нарушение ограничений возвращает 409.
       parameters:
         - *id008
       requestBody:
@@ -2206,12 +2268,7 @@ paths:
       operationId: patchRents
       summary: Частично изменить rents
       description: >-
-        PATCH используется для установки полей в конкретные значения; повторение такого запроса не
-        порождает дубликатов. Прямое изменение flat_id, tenant_id, start_at, end_at, rent_amount,
-        deposit_amount и rent_period разрешено только для аренды со статусом pending. Для изменения
-        условий активной аренды используйте POST /api/rent-amendments. Фактическое изменение
-        защищённых полей для остальных статусов возвращает 409. Прочие поля и допустимые переходы
-        статусов не блокируются этой проверкой.
+        Доступно только арендодателю соответствующей квартиры. Изменение tenant_id запрещено: указание арендатора возможно при создании аренды либо принятии приглашения. Непереданный или null tenant_id сохраняет текущего арендатора. Изменение flat_id при наличии неотозванного приглашения запрещено. Прямое изменение flat_id, start_at, end_at, rent_amount, deposit_amount и rent_period допустимо только при pending. Для изменения условий активной аренды используйте POST /api/rent-amendments. Нарушение ограничений возвращает 409.
       parameters:
         - *id008
       requestBody:
@@ -2258,7 +2315,7 @@ paths:
       operationId: deleteRents
       summary: Удалить rents
       description: >-
-        Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+        Только арендодатель своей квартиры. Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
         Удаление аренды, имеющей хотя бы одно допсоглашение, запрещено и возвращает 409.
       parameters:
         - *id008
@@ -2275,6 +2332,101 @@ paths:
           $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/rents/{id}/invitation:
+    post:
+      tags:
+        - Rents
+      operationId: issueRentInvitation
+      summary: Выпустить или перевыпустить приглашение
+      description: Только владелец квартиры; аренда pending без назначенного арендатора. Генерирует новый одноразовый код на 24 часа и заменяет предыдущий. При невозможности выпуска возвращается 409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentInvitation"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Rents
+      operationId: revokeRentInvitation
+      summary: Отозвать приглашение
+      description: Только владелец квартиры; аренда pending без назначенного арендатора. Очищает код и срок действия; при недопустимом состоянии аренды возвращается 409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "204":
+          description: Приглашение отозвано
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/rents/accept-invitation:
+    post:
+      tags:
+        - Rents
+      operationId: acceptRentInvitation
+      summary: Принять приглашение существующим арендатором
+      description: Только зарегистрированный арендатор с JWT. Привязывает его к аренде pending (при необходимости создаёт профиль tenants), очищает код и срок действия. Статус остаётся pending. Недействительный, просроченный, использованный или отозванный код возвращает 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentInvitationAccept"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rents"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
         "500":
           $ref: "#/components/responses/Error500"
   /api/rent-amendments:
@@ -4057,9 +4209,8 @@ paths:
         - Rents
       operationId: changeRentsStatus
       summary: Изменить состояние rents
-      description:
-        Допустимость перехода состояния проверяется бизнес-логикой. Недопустимый переход возвращает
-        409.
+      description: >-
+        Доступно арендодателю своей квартиры. Активация без арендатора запрещена (409). При переходе в terminated приглашение очищается. Недопустимый переход возвращает 409.
       parameters:
         - name: id
           in: path
@@ -5067,6 +5218,8 @@ components:
         tenant_id:
           type: integer
           format: int64
+          nullable: true
+          description: Может отсутствовать у аренды pending или terminated без назначенного арендатора.
         contract_id:
           type: integer
           format: int64
@@ -5104,7 +5257,6 @@ components:
       additionalProperties: false
       required: &id057
         - flat_id
-        - tenant_id
         - start_at
         - end_at
         - rent_amount
@@ -5116,6 +5268,8 @@ components:
         tenant_id:
           type: integer
           format: int64
+          nullable: true
+          description: При создании необязателен; при PUT и PATCH изменение запрещено.
         contract_id:
           type: integer
           format: int64
@@ -5158,6 +5312,136 @@ components:
       additionalProperties: false
       properties: *id058
       example: *id060
+    RentsCreated:
+      description: Ответ при создании аренды. Код выдаётся только при создании без tenant_id.
+      allOf:
+        - $ref: "#/components/schemas/Rents"
+        - type: object
+          properties:
+            invite_code:
+              type: string
+              minLength: 22
+              maxLength: 22
+              description: Одноразовый код приглашения
+              nullable: true
+            invite_expires_at:
+              type: string
+              format: date-time
+              description: Момент окончания действия приглашения
+              nullable: true
+    RentInvitation:
+      type: object
+      required:
+        - invite_code
+        - invite_expires_at
+      properties:
+        invite_code:
+          type: string
+          minLength: 22
+          maxLength: 22
+          description: Одноразовый код приглашения
+        invite_expires_at:
+          type: string
+          format: date-time
+          description: Момент окончания действия приглашения
+    RentInvitationAccept:
+      type: object
+      required:
+        - invite_code
+      properties:
+        invite_code:
+          type: string
+          minLength: 22
+          maxLength: 22
+          description: Одноразовый код приглашения
+    RegisterRequest:
+      type: object
+      required:
+        - role
+        - email
+        - password
+        - full_name
+      properties:
+        role:
+          type: string
+          enum:
+            - landlord
+            - tenant
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          minLength: 8
+          maxLength: 100
+          writeOnly: true
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 15
+          nullable: true
+        invite_code:
+          type: string
+          minLength: 22
+          maxLength: 22
+          description: Обязателен для tenant, не передаётся для landlord.
+          nullable: true
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          writeOnly: true
+    UserPublic:
+      type: object
+      required:
+        - user_id
+        - role
+        - email
+        - full_name
+      properties:
+        user_id:
+          type: integer
+          format: int64
+        role:
+          type: string
+          enum:
+            - landlord
+            - tenant
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+    LoginResponse:
+      type: object
+      required:
+        - token
+        - expires_at
+        - user
+      properties:
+        token:
+          type: string
+          description: JWT access token
+        expires_at:
+          type: string
+          description: Дата и время окончания действия JWT (LocalDateTime)
+        user:
+          $ref: "#/components/schemas/UserPublic"
     RentsPage:
       type: object
       required:

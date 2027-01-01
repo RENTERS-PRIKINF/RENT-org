@@ -116,6 +116,8 @@ package "Rents" {
     deposit_amount : numeric(15,2)
     status : rent_status
     rent_period : rent_period
+    invite_code_hash : varchar(64)
+    invite_expires_at : timestamptz
   }
   class rent_amendments {
     + amendment_id : bigint <<PK>>

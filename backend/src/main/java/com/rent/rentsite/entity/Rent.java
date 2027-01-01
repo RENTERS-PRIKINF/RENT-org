@@ -9,6 +9,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -28,7 +29,7 @@ public class Rent {
     @Column(name = "flat_id", nullable = false)
     private Long flatId;
 
-    @Column(name = "tenant_id", nullable = false)
+    @Column(name = "tenant_id")
     private Long tenantId;
 
     @Column(name = "contract_id")
@@ -59,4 +60,10 @@ public class Rent {
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "rent_period", nullable = false)
     private RentPeriod rentPeriod;
+
+    @Column(name = "invite_code_hash", length = 64, unique = true)
+    private String inviteCodeHash;
+
+    @Column(name = "invite_expires_at")
+    private Instant inviteExpiresAt;
 }

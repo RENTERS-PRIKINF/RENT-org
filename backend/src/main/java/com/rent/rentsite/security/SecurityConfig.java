@@ -46,6 +46,7 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/flat-media").hasAnyRole("LANDLORD", "TENANT")
                     .requestMatchers(HttpMethod.POST, "/api/request-media").hasAnyRole("LANDLORD", "TENANT")
                     .requestMatchers(HttpMethod.POST, "/api/requests").hasAnyRole("LANDLORD", "TENANT")
+                    .requestMatchers(HttpMethod.POST, "/api/rents/accept-invitation").hasRole("TENANT")
                     .requestMatchers(HttpMethod.POST, "/api/**").hasRole("LANDLORD")
                     .requestMatchers(HttpMethod.PUT, "/api/**").hasRole("LANDLORD")
                     .requestMatchers(HttpMethod.PATCH, "/api/**").hasRole("LANDLORD")

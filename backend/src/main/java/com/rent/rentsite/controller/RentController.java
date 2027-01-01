@@ -5,34 +5,50 @@ import com.rent.rentsite.entity.enums.RentPeriod;
 import com.rent.rentsite.entity.enums.RentStatus;
 import com.rent.rentsite.repository.RentAmendmentRepository;
 import com.rent.rentsite.repository.RentRepository;
+import com.rent.rentsite.service.RentAccessService;
+import com.rent.rentsite.service.RentInvitationService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.time.Instant;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
 
 @RestController
 @RequestMapping("/api/rents")
 public class RentController {
 
-    private final RentRepository repo;
+    private final RentRepository rentRepository;
     private final RentAmendmentRepository amendmentRepository;
+    private final RentAccessService rentAccessService;
+private final RentInvitationService rentInvitationService;
 
     public RentController(
-        RentRepository repo,
-        RentAmendmentRepository amendmentRepository
+        RentRepository rentRepository,
+        RentAmendmentRepository amendmentRepository,
+        RentAccessService rentAccessService,
+        RentInvitationService rentInvitationService
     ) {
-        this.repo = repo;
+        this.rentRepository = rentRepository;
         this.amendmentRepository = amendmentRepository;
+        this.rentAccessService = rentAccessService;
+        this.rentInvitationService = rentInvitationService;
     }
 
     private static final Map<RentStatus, Set<RentStatus>> ALLOWED_TRANSITIONS =
@@ -49,7 +65,7 @@ public class RentController {
 
     public record RentCreate(
         @NotNull Long flatId,
-        @NotNull Long tenantId,
+        Long tenantId,
         Long contractId,
         Long handoverActId,
         Long returnActId,
@@ -111,76 +127,216 @@ public class RentController {
         }
     }
 
+    public record RentCreatedView(
+        Long rentId,
+        Long flatId,
+        Long tenantId,
+        Long contractId,
+        Long handoverActId,
+        Long returnActId,
+        LocalDateTime startAt,
+        LocalDateTime endAt,
+        BigDecimal rentAmount,
+        BigDecimal depositAmount,
+        RentStatus status,
+        RentPeriod rentPeriod,
+        String inviteCode,
+        Instant inviteExpiresAt
+    ) {
+        static RentCreatedView of(
+                Rent rent,
+                RentInvitationService.Invitation invitation
+        ) {
+            return new RentCreatedView(
+                    rent.getRentId(),
+                    rent.getFlatId(),
+                    rent.getTenantId(),
+                    rent.getContractId(),
+                    rent.getHandoverActId(),
+                    rent.getReturnActId(),
+                    rent.getStartAt(),
+                    rent.getEndAt(),
+                    rent.getRentAmount(),
+                    rent.getDepositAmount(),
+                    rent.getStatus(),
+                    rent.getRentPeriod(),
+                    invitation != null ? invitation.code() : null,
+                    invitation != null ? invitation.expiresAt() : null
+            );
+        }
+    }
+
+    public record InvitationAccept(
+        @NotBlank
+        @Size(min = 22, max = 22)
+        String inviteCode
+    ) {}
+
+    public record InvitationView(
+        String inviteCode,
+        Instant inviteExpiresAt
+    ) {
+        static InvitationView of(
+                RentInvitationService.Invitation invitation
+        ) {
+            return new InvitationView(
+                    invitation.code(),
+                    invitation.expiresAt()
+            );
+        }
+    }
+
     @GetMapping
     @Transactional(readOnly = true)
     public PageResponse<RentView> list(
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size,
-        @RequestParam(name = "flat_id", required = false) Long flatId,
-        @RequestParam(name = "tenant_id", required = false) Long tenantId,
-        @RequestParam(name = "contract_id", required = false) Long contractId,
-        @RequestParam(required = false) RentStatus status
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(name = "flat_id", required = false)
+            Long flatId,
+            @RequestParam(name = "tenant_id", required = false)
+            Long tenantId,
+            @RequestParam(name = "contract_id", required = false)
+            Long contractId,
+            @RequestParam(required = false) RentStatus status,
+            Authentication authentication
     ) {
-        var p = PageRequest.of(page, size);
-        var r =
-            flatId != null
-                ? repo.findByFlatId(flatId, p)
-                : tenantId != null
-                  ? repo.findByTenantId(tenantId, p)
-                  : contractId != null
-                    ? repo.findByContractId(contractId, p)
-                    : status != null
-                      ? repo.findByStatus(status, p)
-                      : repo.findAll(p);
-        return PageResponse.of(r.map(RentView::of));
+        Specification<Rent> access =
+                rentAccessService.accessSpecification(authentication);
+
+        Specification<Rent> filters = (root, query, cb) -> {
+            if (flatId != null) {
+                return cb.equal(root.get("flatId"), flatId);
+            }
+
+            if (tenantId != null) {
+                return cb.equal(root.get("tenantId"), tenantId);
+            }
+
+            if (contractId != null) {
+                return cb.equal(root.get("contractId"), contractId);
+            }
+
+            if (status != null) {
+                return cb.equal(root.get("status"), status);
+            }
+
+            return cb.conjunction();
+        };
+
+        var result = rentRepository.findAll(
+                access.and(filters),
+                PageRequest.of(page, size)
+        );
+
+        return PageResponse.of(result.map(RentView::of));
     }
 
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
-    public RentView get(@PathVariable Long id) {
-        return RentView.of(
-            repo
-                .findById(id)
-                .orElseThrow(() ->
-                    new EntityNotFoundException("Rent " + id + " not found")
-                )
+    public RentView get(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        Rent rent = rentRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Rent " + id + " not found"
+                ));
+
+        rentAccessService.checkReadAccess(
+                rent,
+                authentication
         );
+
+        return RentView.of(rent);
     }
 
     @PostMapping
     @Transactional
-    public ResponseEntity<RentView> create(@Valid @RequestBody RentCreate dto) {
-        Rent r = new Rent();
-        r.setFlatId(dto.flatId());
-        r.setTenantId(dto.tenantId());
-        r.setContractId(dto.contractId());
-        r.setHandoverActId(dto.handoverActId());
-        r.setReturnActId(dto.returnActId());
-        r.setStartAt(dto.startAt());
-        r.setEndAt(dto.endAt());
-        r.setRentAmount(dto.rentAmount());
-        r.setDepositAmount(dto.depositAmount());
-        r.setStatus(RentStatus.pending); // всегда pending, статус из DTO игнорируется
-        r.setRentPeriod(dto.rentPeriod());
-        return ResponseEntity.status(201).body(RentView.of(repo.save(r)));
+    public ResponseEntity<RentCreatedView> create(
+            @Valid @RequestBody RentCreate dto,
+            Authentication authentication
+    ) {
+        rentAccessService.checkLandlordAccess(
+                dto.flatId(),
+                authentication
+        );
+
+        rentAccessService.checkTenantExists(dto.tenantId());
+
+        Rent rent = new Rent();
+
+        rent.setFlatId(dto.flatId());
+        rent.setTenantId(dto.tenantId());
+        rent.setContractId(dto.contractId());
+        rent.setHandoverActId(dto.handoverActId());
+        rent.setReturnActId(dto.returnActId());
+        rent.setStartAt(dto.startAt());
+        rent.setEndAt(dto.endAt());
+        rent.setRentAmount(dto.rentAmount());
+        rent.setDepositAmount(dto.depositAmount());
+        rent.setStatus(RentStatus.pending);
+        rent.setRentPeriod(dto.rentPeriod());
+
+        Rent saved = rentRepository.save(rent);
+
+        RentInvitationService.Invitation invitation = null;
+
+        if (saved.getTenantId() == null) {
+            invitation = rentInvitationService.issue(
+                    saved.getRentId(),
+                    authentication
+            );
+        }
+
+        return ResponseEntity.status(201)
+                .body(RentCreatedView.of(saved, invitation));
+    }
+
+    @PostMapping("/{id}/invitation")
+    public InvitationView issueInvitation(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        return InvitationView.of(
+                rentInvitationService.issue(id, authentication)
+        );
+    }
+
+    @PostMapping("/accept-invitation")
+    public RentView acceptInvitation(
+            @Valid @RequestBody InvitationAccept dto,
+            Authentication authentication
+    ) {
+        return RentView.of(
+                rentInvitationService.accept(
+                        dto.inviteCode(),
+                        authentication
+                )
+        );
     }
 
     @PutMapping("/{id}")
     @Transactional
     public RentView replace(
         @PathVariable Long id,
-        @Valid @RequestBody RentCreate dto
+        @Valid @RequestBody RentCreate dto,
+        Authentication authentication
     ) {
-        Rent r = repo
+        Rent r = rentRepository
             .findForUpdateByRentId(id)
             .orElseThrow(() ->
                 new EntityNotFoundException("Rent " + id + " not found")
             );
-
-        checkTermsModification(
+        checkAssignmentModification(
             r,
             dto.flatId(),
             dto.tenantId(),
+            authentication
+        );
+        checkTermsModification(
+            r,
+            dto.flatId(),
+            dto.tenantId() != null ? dto.tenantId(): r.getTenantId(),
             dto.startAt(),
             dto.endAt(),
             dto.rentAmount(),
@@ -188,7 +344,6 @@ public class RentController {
             dto.rentPeriod()
         );
         r.setFlatId(dto.flatId());
-        r.setTenantId(dto.tenantId());
         r.setContractId(dto.contractId());
         r.setHandoverActId(dto.handoverActId());
         r.setReturnActId(dto.returnActId());
@@ -198,20 +353,27 @@ public class RentController {
         r.setDepositAmount(dto.depositAmount());
         if (dto.status() != null) applyStatusTransition(r, dto.status());
         r.setRentPeriod(dto.rentPeriod());
-        return RentView.of(repo.save(r));
+        return RentView.of(rentRepository.save(r));
     }
 
     @PatchMapping("/{id}")
     @Transactional
     public RentView patch(
         @PathVariable Long id,
-        @Valid @RequestBody RentPatch dto
+        @Valid @RequestBody RentPatch dto,
+        Authentication authentication
     ) {
-        Rent r = repo
+        Rent r = rentRepository
             .findForUpdateByRentId(id)
             .orElseThrow(() ->
                 new EntityNotFoundException("Rent " + id + " not found")
             );
+        checkAssignmentModification(
+            r,
+            dto.flatId(),
+            dto.tenantId(),
+            authentication
+        );
         checkTermsModification(
             r,
             dto.flatId() != null ? dto.flatId() : r.getFlatId(),
@@ -225,7 +387,6 @@ public class RentController {
             dto.rentPeriod() != null ? dto.rentPeriod() : r.getRentPeriod()
         );
         if (dto.flatId() != null) r.setFlatId(dto.flatId());
-        if (dto.tenantId() != null) r.setTenantId(dto.tenantId());
         if (dto.contractId() != null) r.setContractId(dto.contractId());
         if (dto.handoverActId() != null) r.setHandoverActId(
             dto.handoverActId()
@@ -239,32 +400,44 @@ public class RentController {
         );
         if (dto.status() != null) applyStatusTransition(r, dto.status());
         if (dto.rentPeriod() != null) r.setRentPeriod(dto.rentPeriod());
-        return RentView.of(repo.save(r));
+        return RentView.of(rentRepository.save(r));
     }
 
     @PatchMapping("/{id}/status")
     @Transactional
     public RentView changeStatus(
         @PathVariable Long id,
-        @Valid @RequestBody RentStatusChange dto
+        @Valid @RequestBody RentStatusChange dto,
+        Authentication authentication
     ) {
-        Rent r = repo
+        Rent r = rentRepository
             .findForUpdateByRentId(id)
             .orElseThrow(() ->
                 new EntityNotFoundException("Rent " + id + " not found")
             );
+        rentAccessService.checkLandlordAccess(
+            r.getFlatId(),
+            authentication
+        );
         applyStatusTransition(r, dto.status());
-        return RentView.of(repo.save(r));
+        return RentView.of(rentRepository.save(r));
     }
 
     @DeleteMapping("/{id}")
     @Transactional
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        Rent rent = repo
+    public ResponseEntity<Void> delete(
+        @PathVariable Long id, 
+        Authentication authentication
+    ) {
+        Rent rent = rentRepository
             .findForUpdateByRentId(id)
             .orElseThrow(() ->
                 new EntityNotFoundException("Rent " + id + " not found")
             );
+        rentAccessService.checkLandlordAccess(
+            rent.getFlatId(),
+            authentication
+        );
 
         if (amendmentRepository.existsByRentId(id)) {
             throw new DataIntegrityViolationException(
@@ -272,12 +445,28 @@ public class RentController {
             );
         }
 
-        repo.delete(rent);
+        rentRepository.delete(rent);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/invitation")
+    public ResponseEntity<Void> revokeInvitation(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        rentInvitationService.revoke(id, authentication);
 
         return ResponseEntity.noContent().build();
     }
 
     private void applyStatusTransition(Rent r, RentStatus next) {
+        if (next == RentStatus.active && r.getTenantId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Нельзя активировать аренду без арендатора"
+            );
+        }
         if (r.getStatus() == next) return;
         Set<RentStatus> allowed = ALLOWED_TRANSITIONS.getOrDefault(
             r.getStatus(),
@@ -292,6 +481,10 @@ public class RentController {
             );
         }
         r.setStatus(next);
+        if (next == RentStatus.terminated) {
+            r.setInviteCodeHash(null);
+            r.setInviteExpiresAt(null);
+        }
     }
 
     private void checkTermsModification(
@@ -332,5 +525,40 @@ public class RentController {
         }
 
         return first.compareTo(second) == 0;
+    }
+
+    private void checkAssignmentModification(
+        Rent rent,
+        Long flatId,
+        Long tenantId,
+        Authentication authentication
+    ) {
+        rentAccessService.checkLandlordAccess(
+                rent.getFlatId(),
+                authentication
+        );
+
+        if (tenantId != null
+                && !Objects.equals(tenantId, rent.getTenantId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Нельзя изменять арендатора существующей аренды напрямую"
+            );
+        }
+
+        if (flatId != null
+                && !Objects.equals(flatId, rent.getFlatId())) {
+            rentAccessService.checkLandlordAccess(
+                    flatId,
+                    authentication
+            );
+
+            if (rent.getInviteCodeHash() != null) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Перед изменением квартиры необходимо отозвать приглашение"
+                );
+            }
+        }
     }
 }

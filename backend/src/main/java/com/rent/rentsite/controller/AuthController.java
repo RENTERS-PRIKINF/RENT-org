@@ -4,12 +4,13 @@ import com.rent.rentsite.entity.User;
 import com.rent.rentsite.entity.enums.UserRole;
 import com.rent.rentsite.repository.UserRepository;
 import com.rent.rentsite.security.JwtService;
+import com.rent.rentsite.service.AuthRegistrationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.springframework.dao.DataIntegrityViolationException;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -23,21 +24,28 @@ public class AuthController {
     private final UserRepository userRepo;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AuthRegistrationService authRegistrationService;
 
-    public AuthController(UserRepository userRepo,
-                          PasswordEncoder passwordEncoder,
-                          JwtService jwtService) {
+    public AuthController(
+        UserRepository userRepo,
+        PasswordEncoder passwordEncoder,
+        JwtService jwtService,
+        AuthRegistrationService authRegistrationService
+    ) {
         this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.authRegistrationService = authRegistrationService;
     }
 
     public record RegisterRequest(
-            @NotNull UserRole role,
-            @NotBlank @Email @Size(max = 255) String email,
-            @NotBlank @Size(min = 8, max = 100) String password,
-            @NotBlank @Size(max = 255) String fullName,
-            @Size(max = 15) String phone) {}
+        @NotNull UserRole role,
+        @NotBlank @Email @Size(max = 255) String email,
+        @NotBlank @Size(min = 8, max = 100) String password,
+        @NotBlank @Size(max = 255) String fullName,
+        @Size(max = 15) String phone,
+        @Size(min = 22, max = 22) String inviteCode
+    ) {}
 
     public record LoginRequest(
             @NotBlank @Email String email,
@@ -49,20 +57,25 @@ public class AuthController {
     public record LoginResponse(String token, LocalDateTime expiresAt, UserPublic user) {}
 
     @PostMapping("/register")
-    public ResponseEntity<UserPublic> register(@Valid @RequestBody RegisterRequest dto) {
-        if (userRepo.existsByEmail(dto.email())) {
-            throw new DataIntegrityViolationException("Email already used: " + dto.email());
-        }
-        User u = new User();
-        u.setRole(dto.role());
-        u.setEmail(dto.email());
-        u.setFullName(dto.fullName());
-        u.setPhone(dto.phone());
-        u.setPasswordHash(passwordEncoder.encode(dto.password()));
-        User saved = userRepo.save(u);
+    public ResponseEntity<UserPublic> register(
+            @Valid @RequestBody RegisterRequest dto
+    ) {
+        User saved = authRegistrationService.register(
+                dto.role(),
+                dto.email(),
+                dto.password(),
+                dto.fullName(),
+                dto.phone(),
+                dto.inviteCode()
+        );
+
         return ResponseEntity.status(201).body(new UserPublic(
-                saved.getUserId(), saved.getRole(), saved.getEmail(),
-                saved.getFullName(), saved.getPhone()));
+                saved.getUserId(),
+                saved.getRole(),
+                saved.getEmail(),
+                saved.getFullName(),
+                saved.getPhone()
+        ));
     }
 
     @PostMapping("/login")

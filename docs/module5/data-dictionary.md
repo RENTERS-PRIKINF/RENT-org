@@ -1,6 +1,6 @@
 # Словарь данных базы данных `rent`
 
-Актуальное состояние прикладной схемы после миграций V1–V7. V3 наполняет таблицы тестовыми данными, V4 добавляет статус платежей, V5 — историю изменений допсоглашений, V6 — реестр имущества, V7 — медиафайлы заявок.
+Актуальное состояние прикладной схемы после миграций V1–V8. V3 наполняет таблицы тестовыми данными, V4 добавляет статус платежей, V5 — историю изменений допсоглашений, V6 — реестр имущества, V7 — медиафайлы заявок, V8 — приглашения арендаторов.
 
 ## 1. Описание таблиц и столбцов
 
@@ -59,7 +59,7 @@
 | **contracts**          | `created_at`           | `timestamptz`                | Дата и время создания документа                                                     | `NOT NULL`, `DEFAULT now()`                                                                  |
 | **rents**              | `rent_id`              | `bigint`                     | Уникальный идентификатор аренды                                                     | `PRIMARY KEY`, `NOT NULL`, `GENERATED ALWAYS AS IDENTITY`                                    |
 | **rents**              | `flat_id`              | `bigint`                     | Сдаваемая в аренду квартира                                                         | `NOT NULL`, `FK -> flats(flat_id)`, `ON DELETE RESTRICT`                                     |
-| **rents**              | `tenant_id`            | `bigint`                     | Арендатор (наниматель) по договору                                                  | `NOT NULL`, `FK -> tenants(tenant_id)`, `ON DELETE RESTRICT`                                 |
+| **rents**              | `tenant_id`            | `bigint`                     | Арендатор по договору; до принятия приглашения может отсутствовать                  | `NULL`, `FK -> tenants(tenant_id)`, `ON DELETE RESTRICT`, `chk_rent_tenant_required` |
 | **rents**              | `contract_id`          | `bigint`                     | Ссылка на основной файл договора аренды                                             | `NULL`, `FK -> contracts(contract_id)`, `ON DELETE SET NULL`                                 |
 | **rents**              | `handover_act_id`      | `bigint`                     | Ссылка на акт приёма-передачи квартиры при заселении                                | `NULL`, `FK -> contracts(contract_id)`, `ON DELETE SET NULL`                                 |
 | **rents**              | `return_act_id`        | `bigint`                     | Ссылка на акт возврата квартиры при выезде                                          | `NULL`, `FK -> contracts(contract_id)`, `ON DELETE SET NULL`                                 |
@@ -69,6 +69,8 @@
 | **rents**              | `deposit_amount`       | `numeric(15,2)`              | Сумма страхового депозита (залога)                                                  | `NULL`, `CHECK (deposit_amount IS NULL OR deposit_amount > 0)`                               |
 | **rents**              | `status`               | `rent_status` (ENUM)         | Текущий статус договора аренды                                                      | `NOT NULL`, `DEFAULT 'pending'`                                                              |
 | **rents**              | `rent_period`          | `rent_period` (ENUM)         | Периодичность арендной платы                                                        | `NOT NULL`                                                                                   |
+| **rents**              | `invite_code_hash`     | `varchar(64)`                | Хеш SHA-256 одноразового кода приглашения (без хранения оригинального кода)         | `NULL`, `UNIQUE`, `chk_rent_invitation`                                                       |
+| **rents**              | `invite_expires_at`    | `timestamptz`                | Момент окончания действия приглашения                                              | `NULL`, `chk_rent_invitation`                                                                |
 | **rent_amendments**    | `amendment_id`         | `bigint`                     | Уникальный идентификатор дополнительного соглашения                                 | `PRIMARY KEY`, `NOT NULL`, `GENERATED ALWAYS AS IDENTITY`                                    |
 | **rent_amendments**    | `rent_id`              | `bigint`                     | Ссылка на аренду, условия которой изменяются                                        | `NOT NULL`, `FK -> rents(rent_id)`, `ON DELETE CASCADE`                                      |
 | **rent_amendments**    | `contract_id`          | `bigint`                     | Ссылка на файл документа дополнительного соглашения                                 | `NULL`, `FK -> contracts(contract_id)`, `ON DELETE SET NULL`                                 |
@@ -141,6 +143,11 @@
 - Внешний ключ `rent_amendments.rent_id` сохраняет `ON DELETE CASCADE` на уровне БД. Запрет удаления аренды с допсоглашениями реализован в API, а не ограничением внешнего ключа.
 
 - `request_media` хранит ссылки на фото и видео заявок; при удалении заявки связанные записи удаляются каскадно. Запрет изменения медиа и удаления закрытой заявки реализован в API, а не в ограничениях БД.
+
+- `chk_rent_tenant_required`: `tenant_id IS NOT NULL OR status IN ('pending', 'terminated')`.
+- `chk_rent_invitation`: оба поля приглашения равны NULL, либо оба заполнены при `tenant_id IS NULL AND status = 'pending'`.
+- Срок действия приглашения (24 часа), принятие и отзыв проверяются сервисом; по истечении срока поля могут оставаться заполненными, пока код не отозван или не перевыпущен.
+- `UNIQUE` для `rents.invite_code_hash` автоматически создаёт индекс, отдельный индекс не требуется.
 
 ## 4. Индексы
 

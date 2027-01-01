@@ -51,11 +51,11 @@ public class PaymentService {
             checkLandlord(rent, authentication);
 
         } else if (hasRole(authentication, "TENANT")) {
-            boolean ownsRent = tenantRepository
-                    .findById(rent.getTenantId())
-                    .map(tenant -> userId.equals(tenant.getUserId()))
-                    .orElse(false);
-
+            boolean ownsRent = rent.getTenantId() != null
+                && tenantRepository
+                        .findById(rent.getTenantId())
+                        .map(tenant -> userId.equals(tenant.getUserId()))
+                        .orElse(false);
             if (!ownsRent) {
                 throw new AccessDeniedException(
                         "Недостаточно прав для создания платежа"

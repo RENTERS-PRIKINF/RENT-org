@@ -7,9 +7,11 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 
-public interface RentRepository extends JpaRepository<Rent, Long> {
+public interface RentRepository extends JpaRepository<Rent, Long>,
+                                        JpaSpecificationExecutor<Rent> {
     Page<Rent> findByFlatId(Long flatId, Pageable pageable);
 
     Page<Rent> findByTenantId(Long tenantId, Pageable pageable);
@@ -27,4 +29,7 @@ public interface RentRepository extends JpaRepository<Rent, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Rent> findForUpdateByRentId(Long rentId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Rent> findForUpdateByInviteCodeHash(String inviteCodeHash);
 }
