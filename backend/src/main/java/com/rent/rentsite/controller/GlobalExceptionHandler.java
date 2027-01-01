@@ -2,6 +2,7 @@ package com.rent.rentsite.controller;
 
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -9,8 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import java.util.stream.Collectors;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -19,9 +19,14 @@ public class GlobalExceptionHandler {
     ProblemDetail onValidation(MethodArgumentNotValidException ex) {
         var pd = ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_ENTITY);
         pd.setTitle("Validation failed");
-        pd.setDetail(ex.getBindingResult().getFieldErrors().stream()
+        pd.setDetail(
+            ex
+                .getBindingResult()
+                .getFieldErrors()
+                .stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
-                .collect(Collectors.joining(", ")));
+                .collect(Collectors.joining(", "))
+        );
         return pd;
     }
 
@@ -53,8 +58,19 @@ public class GlobalExceptionHandler {
     ProblemDetail onConflict(DataIntegrityViolationException ex) {
         var pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         pd.setTitle("Conflict");
-        pd.setDetail(ex.getMessage() != null ? ex.getMessage()
-                : "Ресурс с такими данными уже существует или нарушает ограничение.");
+        pd.setDetail(
+            ex.getMessage() != null
+                ? ex.getMessage()
+                : "Ресурс с такими данными уже существует или нарушает ограничение."
+        );
         return pd;
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ProblemDetail onResponseStatusException(ResponseStatusException ex) {
+        return ProblemDetail.forStatusAndDetail(
+            ex.getStatusCode(),
+            ex.getReason()
+        );
     }
 }

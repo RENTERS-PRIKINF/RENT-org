@@ -1,11 +1,13 @@
 package com.rent.rentsite.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.util.Map;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "rent_amendments")
@@ -26,8 +28,12 @@ public class RentAmendment {
     private Long contractId;
 
     @Column(name = "change_date", nullable = false)
-    private LocalDateTime changeDate;
+    private LocalDate changeDate;
 
     @Column(name = "description", columnDefinition = "text")
     private String description;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "changes", columnDefinition = "jsonb")
+    private Map<String, Map<String, Object>> changes;
 }

@@ -12,7 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/meters")
@@ -28,16 +28,16 @@ public class MeterController {
             @NotNull Long flatId,
             @NotNull MeterType meterType,
             @NotBlank @Size(max = 100) String serialNumber,
-            LocalDateTime verificationDate) {}
+            LocalDate verificationDate) {}
 
     public record MeterPatch(
             Long flatId,
             MeterType meterType,
             @Size(max = 100) String serialNumber,
-            LocalDateTime verificationDate) {}
+            LocalDate verificationDate) {}
 
     public record MeterView(Long meterId, Long flatId, MeterType meterType,
-                            String serialNumber, LocalDateTime verificationDate) {
+                            String serialNumber, LocalDate verificationDate) {
         static MeterView of(Meter m) {
             return new MeterView(m.getMeterId(), m.getFlatId(), m.getMeterType(),
                     m.getSerialNumber(), m.getVerificationDate());

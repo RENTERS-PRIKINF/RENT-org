@@ -1,16 +1,14 @@
 package com.rent.rentsite.entity;
 
+import com.rent.rentsite.entity.enums.MediaType;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-
-import com.rent.rentsite.entity.enums.MediaType;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "flat_media")

@@ -11,6 +11,8 @@ servers:
   - url: http://localhost:4010
     description: Локальный mock-сервер Prism (этап 2)
 tags:
+  - name: Auth
+    description: Регистрация и вход
   - name: Users
     description: Ресурс users
   - name: Landlords
@@ -21,6 +23,8 @@ tags:
     description: Ресурс flats
   - name: FlatMedia
     description: Ресурс flat_media
+  - name: FlatItems
+    description: Реестр имущества квартиры
   - name: ContractTemplates
     description: Ресурс contract_templates
   - name: Contracts
@@ -37,11 +41,71 @@ tags:
     description: Ресурс meter_readings
   - name: Requests
     description: Ресурс requests
+  - name: RequestMedia
+    description: Медиафайлы заявок
   - name: Notifications
     description: Ресурс notifications
 security:
   - bearerAuth: []
 paths:
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      operationId: register
+      summary: Зарегистрировать пользователя
+      description: Публичная регистрация. Для роли tenant обязателен действительный invite_code, для landlord код не передаётся. При регистрации арендатора создаются user и tenant, применяется приглашение в одной транзакции. При ошибке изменения откатываются. JWT получается отдельно через login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Пользователь зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPublic"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      operationId: login
+      summary: Авторизоваться и получить JWT
+      description: Публичный вход по email и паролю. При неверных учётных данных возвращается 401.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
   /api/users:
     get:
       tags:
@@ -979,6 +1043,10 @@ paths:
         - FlatMedia
       operationId: listFlatMedia
       summary: Получить список flat_media
+      description: >-
+        Возвращает медиа квартиры. При указании rent_id выбираются записи квартиры соответствующей
+        аренды, у которых created_at находится в интервале от start_at до end_at включительно. Если
+        одновременно указан flat_id, он должен совпадать с квартирой аренды (иначе 400).
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Size"
@@ -986,6 +1054,15 @@ paths:
           in: query
           required: false
           description: Фильтрация по flat_id (точное совпадение)
+          schema:
+            type: integer
+            format: int64
+        - name: rent_id
+          in: query
+          required: false
+          description: >-
+            Идентификатор аренды. Фильтрация по квартире и времени создания медиа в пределах периода
+            аренды.
           schema:
             type: integer
             format: int64
@@ -1013,6 +1090,8 @@ paths:
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
     post:
@@ -1020,6 +1099,10 @@ paths:
         - FlatMedia
       operationId: createFlatMedia
       summary: Создать flat_media
+      description: >-
+        Арендодатель может добавлять медиа к своей квартире. Арендатор может добавлять медиа к
+        квартире, которую арендует по договору со статусом active. Время создания фиксируется
+        сервером.
       requestBody:
         required: true
         content:
@@ -1049,6 +1132,8 @@ paths:
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
         "422":
@@ -1205,6 +1290,277 @@ paths:
           $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flat-items:
+    get:
+      tags:
+        - FlatItems
+      operationId: listFlatItems
+      summary: Получить список имущества
+      description: Доступно владельцу квартиры или арендатору с активной арендой этой квартиры. Параметр flat_id обязателен.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: flat_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор квартиры.
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItemsPage"
+              example:
+                items:
+                  - item_id: 1
+                    flat_id: 6
+                    name: Диван
+                    quantity: 1
+                    condition: Хорошее состояние, потёртость на левом подлокотнике
+                    photo_url: https://example.com/sofa.jpg
+                    description: Угловой диван
+                    replacement_required: false
+                page: 0
+                size: 20
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - FlatItems
+      operationId: createFlatItem
+      summary: Добавить имущество
+      description: Доступно только арендодателю, которому принадлежит квартира. Если replacement_required не указан или равен null, устанавливается false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatItemsCreate"
+            example:
+              flat_id: 6
+              name: Диван
+              quantity: 1
+              condition: Хорошее состояние, потёртость на левом подлокотнике
+              photo_url: https://example.com/sofa.jpg
+              description: Угловой диван
+              replacement_required: false
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItems"
+              example:
+                item_id: 1
+                flat_id: 6
+                name: Диван
+                quantity: 1
+                condition: Хорошее состояние, потёртость на левом подлокотнике
+                photo_url: https://example.com/sofa.jpg
+                description: Угловой диван
+                replacement_required: false
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/flat-items/{id}:
+    get:
+      tags:
+        - FlatItems
+      operationId: getFlatItem
+      summary: Получить имущество по ID
+      description: Доступно владельцу квартиры или арендатору с активной арендой этой квартиры.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор позиции имущества.
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItems"
+              example:
+                item_id: 1
+                flat_id: 6
+                name: Диван
+                quantity: 1
+                condition: Хорошее состояние, потёртость на левом подлокотнике
+                photo_url: https://example.com/sofa.jpg
+                description: Угловой диван
+                replacement_required: false
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    put:
+      tags:
+        - FlatItems
+      operationId: replaceFlatItem
+      summary: Полностью обновить имущество
+      description: Доступно только арендодателю, которому принадлежит квартира. Перенос в другую квартиру запрещён. Необязательные photo_url и description можно очистить, передав null или опустив поле. Если replacement_required отсутствует или равен null, устанавливается false.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор позиции имущества.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatItemsCreate"
+            example:
+              flat_id: 6
+              name: Диван
+              quantity: 1
+              condition: Хорошее состояние, потёртость на левом подлокотнике
+              photo_url: https://example.com/sofa.jpg
+              description: Угловой диван
+              replacement_required: false
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItems"
+              example:
+                item_id: 1
+                flat_id: 6
+                name: Диван
+                quantity: 1
+                condition: Хорошее состояние, потёртость на левом подлокотнике
+                photo_url: https://example.com/sofa.jpg
+                description: Угловой диван
+                replacement_required: false
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - FlatItems
+      operationId: patchFlatItem
+      summary: Частично обновить имущество
+      description: Доступно только арендодателю, которому принадлежит квартира. Перенос в другую квартиру запрещён. Отсутствующие поля и null игнорируются.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор позиции имущества.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlatItemsPatch"
+            example:
+              condition: Повреждён левый подлокотник
+              replacement_required: true
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlatItems"
+              example:
+                item_id: 1
+                flat_id: 6
+                name: Диван
+                quantity: 1
+                condition: Повреждён левый подлокотник
+                photo_url: https://example.com/sofa.jpg
+                description: Угловой диван
+                replacement_required: true
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - FlatItems
+      operationId: deleteFlatItem
+      summary: Удалить имущество
+      description: Доступно только арендодателю, которому принадлежит квартира.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор позиции имущества.
+      responses:
+        "204":
+          description: Удалено, тело ответа отсутствует
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
   /api/contract-templates:
@@ -1695,6 +2051,7 @@ paths:
         - Rents
       operationId: listRents
       summary: Получить список rents
+      description: Арендодатель видит только аренды своих квартир, арендатор — только назначенные ему аренды. При нескольких фильтрах применяется первый по приоритету flat_id, tenant_id, contract_id, status.
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Size"
@@ -1764,6 +2121,8 @@ paths:
         - Rents
       operationId: createRents
       summary: Создать rents
+      description: >-
+        Доступно арендодателю своей квартиры. Аренда создаётся со статусом pending независимо от переданного status. При наличии tenant_id назначается существующий арендатор, код не создаётся. Если tenant_id отсутствует или null, создаётся одноразовое приглашение на 24 часа; исходный код и срок действия возвращаются в ответе.
       requestBody:
         required: true
         content:
@@ -1772,9 +2131,8 @@ paths:
               $ref: "#/components/schemas/RentsCreate"
             example: &id056
               flat_id: 1
-              tenant_id: 1
               start_at: "2026-12-14T10:00:00Z"
-              end_at: "2026-12-14T10:00:00Z"
+              end_at: "2026-12-15T10:00:00Z"
               rent_amount: 45.5
               rent_period: hourly
       responses:
@@ -1783,22 +2141,26 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Rents"
+                $ref: "#/components/schemas/RentsCreated"
               example:
                 rent_id: 1
                 flat_id: 1
-                tenant_id: 1
+                tenant_id: null
                 start_at: "2026-12-14T10:00:00Z"
-                end_at: "2026-12-14T10:00:00Z"
+                end_at: "2026-12-15T10:00:00Z"
                 rent_amount: 45.5
-                status: active
+                status: pending
                 rent_period: hourly
+                invite_code: aB3dE5fG7hJ9kL2mN4pQ6w
+                invite_expires_at: "2026-12-15T10:00:00Z"
         "400":
           $ref: "#/components/responses/Error400"
         "401":
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
         "422":
@@ -1811,6 +2173,7 @@ paths:
         - Rents
       operationId: getRents
       summary: Получить rents по ID
+      description: Арендодатель видит только аренды своих квартир, арендатор — только назначенные ему аренды.
       parameters:
         - &id008
           name: id
@@ -1852,7 +2215,8 @@ paths:
         - Rents
       operationId: replaceRents
       summary: Полностью заменить rents
-      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      description: >-
+        Доступно только арендодателю соответствующей квартиры. Изменение tenant_id запрещено: указание арендатора возможно при создании аренды либо принятии приглашения. Непереданный или null tenant_id сохраняет текущего арендатора. Изменение flat_id при наличии неотозванного приглашения запрещено. Прямое изменение flat_id, start_at, end_at, rent_amount, deposit_amount и rent_period допустимо только при pending. Для изменения условий активной аренды используйте POST /api/rent-amendments. Нарушение ограничений возвращает 409.
       parameters:
         - *id008
       requestBody:
@@ -1903,9 +2267,8 @@ paths:
         - Rents
       operationId: patchRents
       summary: Частично изменить rents
-      description:
-        PATCH используется для установки полей в конкретные значения; повторение такого запроса
-        не порождает дубликатов.
+      description: >-
+        Доступно только арендодателю соответствующей квартиры. Изменение tenant_id запрещено: указание арендатора возможно при создании аренды либо принятии приглашения. Непереданный или null tenant_id сохраняет текущего арендатора. Изменение flat_id при наличии неотозванного приглашения запрещено. Прямое изменение flat_id, start_at, end_at, rent_amount, deposit_amount и rent_period допустимо только при pending. Для изменения условий активной аренды используйте POST /api/rent-amendments. Нарушение ограничений возвращает 409.
       parameters:
         - *id008
       requestBody:
@@ -1951,7 +2314,9 @@ paths:
         - Rents
       operationId: deleteRents
       summary: Удалить rents
-      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      description: >-
+        Только арендодатель своей квартиры. Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+        Удаление аренды, имеющей хотя бы одно допсоглашение, запрещено и возвращает 409.
       parameters:
         - *id008
       responses:
@@ -1969,6 +2334,101 @@ paths:
           $ref: "#/components/responses/Error409"
         "500":
           $ref: "#/components/responses/Error500"
+  /api/rents/{id}/invitation:
+    post:
+      tags:
+        - Rents
+      operationId: issueRentInvitation
+      summary: Выпустить или перевыпустить приглашение
+      description: Только владелец квартиры; аренда pending без назначенного арендатора. Генерирует новый одноразовый код на 24 часа и заменяет предыдущий. При невозможности выпуска возвращается 409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RentInvitation"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Rents
+      operationId: revokeRentInvitation
+      summary: Отозвать приглашение
+      description: Только владелец квартиры; аренда pending без назначенного арендатора. Очищает код и срок действия; при недопустимом состоянии аренды возвращается 409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "204":
+          description: Приглашение отозвано
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/rents/accept-invitation:
+    post:
+      tags:
+        - Rents
+      operationId: acceptRentInvitation
+      summary: Принять приглашение существующим арендатором
+      description: Только зарегистрированный арендатор с JWT. Привязывает его к аренде pending (при необходимости создаёт профиль tenants), очищает код и срок действия. Статус остаётся pending. Недействительный, просроченный, использованный или отозванный код возвращает 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RentInvitationAccept"
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rents"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
   /api/rent-amendments:
     get:
       tags:
@@ -1976,8 +2436,8 @@ paths:
       operationId: listRentAmendments
       summary: Получить список rent_amendments
       parameters:
-        - $ref: "#/components/parameters/Page"
-        - $ref: "#/components/parameters/Size"
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
         - name: rent_id
           in: query
           required: false
@@ -1993,65 +2453,86 @@ paths:
             type: integer
             format: int64
       responses:
-        "200":
+        '200':
           description: Успешный ответ
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RentAmendmentsPage"
+                $ref: '#/components/schemas/RentAmendmentsPage'
               example:
                 items:
-                  - amendment_id: 1
-                    rent_id: 1
-                    change_date: "2026-12-14"
+                  - amendment_id: 2
+                    rent_id: 6
+                    contract_id: null
+                    change_date: '2026-12-28'
+                    description: Повышение арендной платы
+                    changes:
+                      rent_amount:
+                        old: 30000
+                        new: 35000
                 page: 1
                 size: 1
                 totalElements: 1
                 totalPages: 1
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
     post:
       tags:
         - RentAmendments
       operationId: createRentAmendments
-      summary: Создать rent_amendments
+      summary: Создать и применить допсоглашение
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RentAmendmentsCreate"
-            example: &id061
-              rent_id: 1
+              $ref: '#/components/schemas/RentAmendmentsCreate'
+            example:
+              rent_id: 6
+              description: Повышение арендной платы
+              rent_amount: 35000
       responses:
-        "201":
+        '201':
           description: Ресурс создан
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RentAmendments"
+                $ref: '#/components/schemas/RentAmendments'
               example:
-                amendment_id: 1
-                rent_id: 1
-                change_date: "2026-12-14"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "500":
-          $ref: "#/components/responses/Error500"
+                amendment_id: 2
+                rent_id: 6
+                contract_id: null
+                change_date: '2026-12-28'
+                description: Повышение арендной платы
+                changes:
+                  rent_amount:
+                    old: 30000
+                    new: 35000
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '404':
+          $ref: '#/components/responses/Error404'
+      description: Арендодатель может создать допсоглашение только для своей активной аренды. Передаются
+        новые значения изменяемых полей; старые значения берутся из БД. Изменения применяются сразу и сохраняются
+        вместе с обновлением аренды в одной транзакции. change_date, если указан, должен совпадать с текущей
+        датой сервера. Необходимо хотя бы одно фактическое изменение. null для изменяемого поля означает
+        отсутствие изменения.
   /api/rent-amendments/{id}:
     get:
       tags:
@@ -2059,8 +2540,7 @@ paths:
       operationId: getRentAmendments
       summary: Получить rent_amendments по ID
       parameters:
-        - &id009
-          name: id
+        - name: id
           in: path
           required: true
           description: Идентификатор amendment_id
@@ -2069,133 +2549,110 @@ paths:
             format: int64
             minimum: 1
       responses:
-        "200":
+        '200':
           description: Успешный ответ
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RentAmendments"
+                $ref: '#/components/schemas/RentAmendments'
               example:
-                amendment_id: 1
-                rent_id: 1
-                change_date: "2026-12-14"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "500":
-          $ref: "#/components/responses/Error500"
+                amendment_id: 2
+                rent_id: 6
+                contract_id: null
+                change_date: '2026-12-28'
+                description: Повышение арендной платы
+                changes:
+                  rent_amount:
+                    old: 30000
+                    new: 35000
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
     put:
       tags:
         - RentAmendments
       operationId: replaceRentAmendments
-      summary: Полностью заменить rent_amendments
-      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      summary: Операция запрещена
+      description: 'Операция запрещена: применённые допсоглашения нельзя изменять или удалять. Запрос возвращает
+        409 Conflict.'
       parameters:
-        - *id009
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RentAmendmentsReplace"
-            example: &id064
-              rent_id: 1
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор amendment_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       responses:
-        "200":
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RentAmendments"
-              example:
-                amendment_id: 1
-                rent_id: 1
-                change_date: "2026-12-14"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+      deprecated: true
     patch:
       tags:
         - RentAmendments
       operationId: patchRentAmendments
-      summary: Частично изменить rent_amendments
-      description:
-        PATCH используется для установки полей в конкретные значения; повторение такого запроса
-        не порождает дубликатов.
+      summary: Операция запрещена
+      description: 'Операция запрещена: применённые допсоглашения нельзя изменять или удалять. Запрос возвращает
+        409 Conflict.'
       parameters:
-        - *id009
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RentAmendmentsPatch"
-            example: &id065
-              rent_id: 1
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор amendment_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       responses:
-        "200":
-          description: Успешный ответ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RentAmendments"
-              example:
-                amendment_id: 1
-                rent_id: 1
-                change_date: "2026-12-14"
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "422":
-          $ref: "#/components/responses/Error422"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+      deprecated: true
     delete:
       tags:
         - RentAmendments
       operationId: deleteRentAmendments
-      summary: Удалить rent_amendments
-      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      summary: Операция запрещена
+      description: 'Операция запрещена: применённые допсоглашения нельзя изменять или удалять. Запрос возвращает
+        409 Conflict.'
       parameters:
-        - *id009
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор amendment_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       responses:
-        "204":
-          description: Удалено, тело ответа отсутствует
-        "400":
-          $ref: "#/components/responses/Error400"
-        "401":
-          $ref: "#/components/responses/Error401"
-        "403":
-          $ref: "#/components/responses/Error403"
-        "404":
-          $ref: "#/components/responses/Error404"
-        "409":
-          $ref: "#/components/responses/Error409"
-        "500":
-          $ref: "#/components/responses/Error500"
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+      deprecated: true
   /api/payments:
     get:
       tags:
@@ -2234,6 +2691,15 @@ paths:
             enum: &id067
               - income
               - expense
+        - name: status
+          in: query
+          required: false
+          description: Фильтрация по статусу платежа
+          schema:
+            type: string
+            enum:
+              - pending
+              - confirmed
       responses:
         "200":
           description: Успешный ответ
@@ -2249,6 +2715,7 @@ paths:
                     amount: 45.5
                     type: rent
                     direction: income
+                    status: pending
                 page: 1
                 size: 1
                 totalElements: 1
@@ -2266,6 +2733,7 @@ paths:
         - Payments
       operationId: createPayments
       summary: Создать payments
+      description: Новый платеж всегда имеет pending. Создать платеж могут арендодатель и арендатор соответствующей аренды.
       requestBody:
         required: true
         content:
@@ -2291,12 +2759,15 @@ paths:
                 amount: 45.5
                 type: rent
                 direction: income
+                status: pending
         "400":
           $ref: "#/components/responses/Error400"
         "401":
           $ref: "#/components/responses/Error401"
         "403":
           $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
         "422":
@@ -2333,6 +2804,7 @@ paths:
                 amount: 45.5
                 type: rent
                 direction: income
+                status: pending
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -2376,6 +2848,7 @@ paths:
                 amount: 45.5
                 type: rent
                 direction: income
+                status: pending
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -2422,6 +2895,7 @@ paths:
                 amount: 45.5
                 type: rent
                 direction: income
+                status: pending
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -2457,6 +2931,40 @@ paths:
           $ref: "#/components/responses/Error404"
         "409":
           $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/payments/{id}/confirm:
+    patch:
+      tags:
+        - Payments
+      operationId: confirmPayment
+      summary: Подтвердить платеж
+      description: Только арендодатель соответствующей аренды может подтвердить платеж. Повторный запрос возвращает подтвержденный платеж без изменения статуса.
+      parameters:
+        - *id010
+      responses:
+        "200":
+          description: Платеж подтвержден
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payments"
+              example:
+                payment_id: 1
+                rent_id: 1
+                payment_date: "2026-12-14"
+                amount: 45.5
+                type: rent
+                direction: income
+                status: confirmed
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
   /api/meters:
@@ -2959,10 +3467,10 @@ paths:
         - name: status
           in: query
           required: false
-          description: Фильтрация по status (точное совпадение)
+          description: Статус заявки. Значение new соответствует Java new_.
           schema:
             type: string
-            enum: &id084
+            enum:
               - new
               - pending
               - done
@@ -2977,13 +3485,14 @@ paths:
               example:
                 items:
                   - request_id: 1
-                    flat_id: 1
-                    tenant_id: 1
-                    created_at: "2026-12-14T10:00:00Z"
-                    description: Описание
+                    flat_id: 6
+                    tenant_id: 4
+                    description: Протекает кран на кухне
+                    created_at: "2026-12-30T15:00:00"
                     status: new
-                page: 1
-                size: 1
+                    resolved_at: null
+                page: 0
+                size: 20
                 totalElements: 1
                 totalPages: 1
         "400":
@@ -2994,6 +3503,7 @@ paths:
           $ref: "#/components/responses/Error403"
         "500":
           $ref: "#/components/responses/Error500"
+      description: 'Арендодатель видит заявки только по своим квартирам, арендатор — только собственные заявки, в том числе закрытые. Фильтры имеют приоритет: flat_id, tenant_id, status. Если передано несколько фильтров, применяется первый по этому приоритету. Пагинация выполняется по доступным данным.'
     post:
       tags:
         - Requests
@@ -3005,10 +3515,10 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/RequestsCreate"
-            example: &id085
-              flat_id: 1
-              tenant_id: 1
-              description: Описание
+            example:
+              flat_id: 6
+              tenant_id: 4
+              description: Протекает кран на кухне
       responses:
         "201":
           description: Ресурс создан
@@ -3018,11 +3528,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
                 status: new
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3035,6 +3546,7 @@ paths:
           $ref: "#/components/responses/Error422"
         "500":
           $ref: "#/components/responses/Error500"
+      description: Арендодатель может создавать заявки для своей квартиры и её действующего арендатора, арендатор — только от своего имени для квартиры с активной арендой. Система устанавливает статус new. Отсутствие активной аренды возвращает 409.
   /api/requests/{id}:
     get:
       tags:
@@ -3042,8 +3554,7 @@ paths:
       operationId: getRequests
       summary: Получить requests по ID
       parameters:
-        - &id013
-          name: id
+        - name: id
           in: path
           required: true
           description: Идентификатор request_id
@@ -3060,11 +3571,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
                 status: new
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3075,24 +3587,32 @@ paths:
           $ref: "#/components/responses/Error404"
         "500":
           $ref: "#/components/responses/Error500"
+      description: Доступно владельцу квартиры или указанному в заявке арендатору независимо от статуса заявки.
     put:
       tags:
         - Requests
       operationId: replaceRequests
       summary: Полностью заменить requests
-      description: Повторный PUT с тем же телом приводит к тому же состоянию ресурса; ID не меняется.
+      description: Только арендодатель соответствующей квартиры. Изменяется описание незакрытой заявки; flat_id и tenant_id обязательны, но должны совпадать с существующими значениями. Статус не изменяется. Закрытая заявка или попытка сменить принадлежность возвращает 409.
       parameters:
-        - *id013
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор request_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/RequestsReplace"
-            example: &id088
-              flat_id: 1
-              tenant_id: 1
-              description: Описание
+            example:
+              flat_id: 6
+              tenant_id: 4
+              description: Протекает кран на кухне
       responses:
         "200":
           description: Успешный ответ
@@ -3102,11 +3622,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
                 status: new
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3126,19 +3647,24 @@ paths:
         - Requests
       operationId: patchRequests
       summary: Частично изменить requests
-      description:
-        PATCH используется для установки полей в конкретные значения; повторение такого запроса
-        не порождает дубликатов.
+      description: 'Только арендодатель соответствующей квартиры. Обновляется описание и/или статус незакрытой заявки. Отсутствующие поля и null игнорируются. Изменение flat_id и tenant_id запрещено. Переходы: new → pending, rejected; pending → done, rejected. Недопустимый переход, закрытая заявка или смена принадлежности возвращает 409.'
       parameters:
-        - *id013
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор request_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/RequestsPatch"
-            example: &id089
-              flat_id: 1
+            example:
+              description: Уточнено описание
       responses:
         "200":
           description: Успешный ответ
@@ -3148,11 +3674,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
                 status: new
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3172,12 +3699,182 @@ paths:
         - Requests
       operationId: deleteRequests
       summary: Удалить requests
-      description: Повторный DELETE не создаёт побочных эффектов; для уже отсутствующего ID возвращается 404.
+      description: Только арендодатель соответствующей квартиры. Удаление разрешено исключительно для new и pending; связанные записи request_media удаляются каскадно. Для done и rejected возвращается 409.
       parameters:
-        - *id013
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор request_id
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
       responses:
         "204":
-          description: Удалено, тело ответа отсутствует
+          description: Ресурс удалён
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/request-media:
+    get:
+      tags:
+        - RequestMedia
+      operationId: listRequestMedia
+      summary: Получить медиа заявки
+      description: Список медиа конкретной заявки. Параметр request_id обязателен. Доступно владельцу квартиры или указанному в заявке арендатору независимо от статуса заявки.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: request_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор заявки.
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestMediaPage"
+              example:
+                items:
+                  - media_id: 1
+                    request_id: 1
+                    file_url: https://example.com/media/repair.jpg
+                    media_type: picture
+                    created_at: "2026-12-30T15:05:00"
+                page: 0
+                size: 20
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      tags:
+        - RequestMedia
+      operationId: createRequestMedia
+      summary: Добавить медиа заявки
+      description: Владелец квартиры и указанный в заявке арендатор могут добавлять ссылки на фото и видео только к заявкам со статусом new или pending. Для закрытых заявок возвращается 409. Содержимое файла не загружается.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestMediaCreate"
+            example:
+              request_id: 1
+              file_url: https://example.com/media/repair.jpg
+              media_type: picture
+      responses:
+        "201":
+          description: Ресурс создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestMedia"
+              example:
+                media_id: 1
+                request_id: 1
+                file_url: https://example.com/media/repair.jpg
+                media_type: picture
+                created_at: "2026-12-30T15:05:00"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/request-media/{id}:
+    get:
+      tags:
+        - RequestMedia
+      operationId: getRequestMedia
+      summary: Получить медиа по ID
+      description: Доступно владельцу квартиры или указанному в заявке арендатору независимо от статуса заявки.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор медиафайла заявки.
+      responses:
+        "200":
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestMedia"
+              example:
+                media_id: 1
+                request_id: 1
+                file_url: https://example.com/media/repair.jpg
+                media_type: picture
+                created_at: "2026-12-30T15:05:00"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - RequestMedia
+      operationId: deleteRequestMedia
+      summary: Удалить медиа заявки
+      description: Только арендодатель соответствующей квартиры, только для заявок со статусом new или pending. Для закрытых заявок возвращается 409. Удаляется запись со ссылкой, а не физический файл.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Идентификатор медиафайла заявки.
+      responses:
+        "204":
+          description: Ресурс удалён
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -3512,9 +4209,8 @@ paths:
         - Rents
       operationId: changeRentsStatus
       summary: Изменить состояние rents
-      description:
-        Допустимость перехода состояния проверяется бизнес-логикой. Недопустимый переход возвращает
-        409.
+      description: >-
+        Доступно арендодателю своей квартиры. Активация без арендатора запрещена (409). При переходе в terminated приглашение очищается. Недопустимый переход возвращает 409.
       parameters:
         - name: id
           in: path
@@ -3567,9 +4263,7 @@ paths:
         - Requests
       operationId: changeRequestsStatus
       summary: Изменить состояние requests
-      description:
-        Допустимость перехода состояния проверяется бизнес-логикой. Недопустимый переход возвращает
-        409.
+      description: 'Только арендодатель соответствующей квартиры. Допустимые переходы: new → pending, rejected; pending → done, rejected. При done или rejected заполняется resolved_at. Повторный или недопустимый переход возвращает 409.'
       parameters:
         - name: id
           in: path
@@ -3585,7 +4279,7 @@ paths:
             schema:
               $ref: "#/components/schemas/RequestsStatusChange"
             example:
-              status: new
+              status: pending
       responses:
         "200":
           description: Успешный ответ
@@ -3595,11 +4289,12 @@ paths:
                 $ref: "#/components/schemas/Requests"
               example:
                 request_id: 1
-                flat_id: 1
-                tenant_id: 1
-                created_at: "2026-12-14T10:00:00Z"
-                description: Описание
-                status: new
+                flat_id: 6
+                tenant_id: 4
+                description: Протекает кран на кухне
+                created_at: "2026-12-30T15:00:00"
+                status: pending
+                resolved_at: null
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -4158,6 +4853,165 @@ components:
         totalPages:
           type: integer
           minimum: 0
+    FlatItemsCreate:
+      type: object
+      required:
+        - flat_id
+        - name
+        - quantity
+        - condition
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Непустое наименование.
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        condition:
+          type: string
+          minLength: 1
+          description: Непустое текстовое описание состояния имущества.
+        photo_url:
+          type: string
+          maxLength: 500
+          description: Необязательная ссылка на фотографию.
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        replacement_required:
+          type: boolean
+          default: false
+          nullable: true
+      example:
+        flat_id: 6
+        name: Диван
+        quantity: 1
+        condition: Хорошее состояние, потёртость на левом подлокотнике
+        photo_url: https://example.com/sofa.jpg
+        description: Угловой диван
+        replacement_required: false
+    FlatItemsPatch:
+      type: object
+      description: Переданные значения, отличные от null, заменяют текущие; null и отсутствующие поля игнорируются. Для очистки необязательных полей используется PUT.
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+          nullable: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Непустое наименование.
+          nullable: true
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        condition:
+          type: string
+          minLength: 1
+          description: Непустое текстовое описание состояния имущества.
+          nullable: true
+        photo_url:
+          type: string
+          maxLength: 500
+          description: Необязательная ссылка на фотографию.
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        replacement_required:
+          type: boolean
+          nullable: true
+      example:
+        condition: Повреждён левый подлокотник
+        replacement_required: true
+    FlatItems:
+      type: object
+      required:
+        - item_id
+        - flat_id
+        - name
+        - quantity
+        - condition
+        - replacement_required
+      properties:
+        item_id:
+          type: integer
+          format: int64
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Непустое наименование.
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        condition:
+          type: string
+          minLength: 1
+          description: Непустое текстовое описание состояния имущества.
+        photo_url:
+          type: string
+          maxLength: 500
+          description: Необязательная ссылка на фотографию.
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        replacement_required:
+          type: boolean
+      example:
+        item_id: 1
+        flat_id: 6
+        name: Диван
+        quantity: 1
+        condition: Хорошее состояние, потёртость на левом подлокотнике
+        photo_url: https://example.com/sofa.jpg
+        description: Угловой диван
+        replacement_required: false
+    FlatItemsPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlatItems"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
     ContractTemplates:
       type: object
       description: Представление ресурса contract_templates
@@ -4364,6 +5218,8 @@ components:
         tenant_id:
           type: integer
           format: int64
+          nullable: true
+          description: Может отсутствовать у аренды pending или terminated без назначенного арендатора.
         contract_id:
           type: integer
           format: int64
@@ -4401,7 +5257,6 @@ components:
       additionalProperties: false
       required: &id057
         - flat_id
-        - tenant_id
         - start_at
         - end_at
         - rent_amount
@@ -4413,6 +5268,8 @@ components:
         tenant_id:
           type: integer
           format: int64
+          nullable: true
+          description: При создании необязателен; при PUT и PATCH изменение запрещено.
         contract_id:
           type: integer
           format: int64
@@ -4455,6 +5312,136 @@ components:
       additionalProperties: false
       properties: *id058
       example: *id060
+    RentsCreated:
+      description: Ответ при создании аренды. Код выдаётся только при создании без tenant_id.
+      allOf:
+        - $ref: "#/components/schemas/Rents"
+        - type: object
+          properties:
+            invite_code:
+              type: string
+              minLength: 22
+              maxLength: 22
+              description: Одноразовый код приглашения
+              nullable: true
+            invite_expires_at:
+              type: string
+              format: date-time
+              description: Момент окончания действия приглашения
+              nullable: true
+    RentInvitation:
+      type: object
+      required:
+        - invite_code
+        - invite_expires_at
+      properties:
+        invite_code:
+          type: string
+          minLength: 22
+          maxLength: 22
+          description: Одноразовый код приглашения
+        invite_expires_at:
+          type: string
+          format: date-time
+          description: Момент окончания действия приглашения
+    RentInvitationAccept:
+      type: object
+      required:
+        - invite_code
+      properties:
+        invite_code:
+          type: string
+          minLength: 22
+          maxLength: 22
+          description: Одноразовый код приглашения
+    RegisterRequest:
+      type: object
+      required:
+        - role
+        - email
+        - password
+        - full_name
+      properties:
+        role:
+          type: string
+          enum:
+            - landlord
+            - tenant
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          minLength: 8
+          maxLength: 100
+          writeOnly: true
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        phone:
+          type: string
+          maxLength: 15
+          nullable: true
+        invite_code:
+          type: string
+          minLength: 22
+          maxLength: 22
+          description: Обязателен для tenant, не передаётся для landlord.
+          nullable: true
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          writeOnly: true
+    UserPublic:
+      type: object
+      required:
+        - user_id
+        - role
+        - email
+        - full_name
+      properties:
+        user_id:
+          type: integer
+          format: int64
+        role:
+          type: string
+          enum:
+            - landlord
+            - tenant
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+    LoginResponse:
+      type: object
+      required:
+        - token
+        - expires_at
+        - user
+      properties:
+        token:
+          type: string
+          description: JWT access token
+        expires_at:
+          type: string
+          description: Дата и время окончания действия JWT (LocalDateTime)
+        user:
+          $ref: "#/components/schemas/UserPublic"
     RentsPage:
       type: object
       required:
@@ -4488,6 +5475,7 @@ components:
         - amendment_id
         - rent_id
         - change_date
+        - changes
       properties:
         amendment_id:
           type: integer
@@ -4498,42 +5486,140 @@ components:
         contract_id:
           type: integer
           format: int64
+          nullable: true
         change_date:
           type: string
           format: date
         description:
           type: string
-          minLength: 1
+          nullable: true
+        changes:
+          type: object
+          readOnly: true
+          description: История фактических изменений; старые записи из миграции могут содержать пустой объект.
+          additionalProperties: false
+          properties:
+            rent_amount:
+              type: object
+              required:
+                - old
+                - new
+              additionalProperties: false
+              properties:
+                old:
+                  type: number
+                new:
+                  type: number
+            deposit_amount:
+              type: object
+              required:
+                - old
+                - new
+              additionalProperties: false
+              properties:
+                old:
+                  type: number
+                  nullable: true
+                new:
+                  type: number
+            end_at:
+              type: object
+              required:
+                - old
+                - new
+              additionalProperties: false
+              properties:
+                old:
+                  type: string
+                  description: Локальные дата и время ISO 8601 без смещения часового пояса.
+                new:
+                  type: string
+                  description: Локальные дата и время ISO 8601 без смещения часового пояса.
+            rent_period:
+              type: object
+              required:
+                - old
+                - new
+              additionalProperties: false
+              properties:
+                old:
+                  type: string
+                  enum:
+                    - hourly
+                    - daily
+                    - monthly
+                new:
+                  type: string
+                  enum:
+                    - hourly
+                    - daily
+                    - monthly
+          example:
+            rent_amount:
+              old: 30000
+              new: 35000
     RentAmendmentsCreate:
       type: object
       additionalProperties: false
-      required: &id062
+      required:
         - rent_id
-      properties: &id063
+      properties:
         rent_id:
           type: integer
           format: int64
         contract_id:
           type: integer
           format: int64
+          description: Необязательная ссылка на документ типа amendment.
+          nullable: true
         change_date:
           type: string
           format: date
+          description: Текущая дата сервера; при отсутствии назначается автоматически.
+          nullable: true
         description:
           type: string
-      example: *id061
-    RentAmendmentsReplace:
-      type: object
-      additionalProperties: false
-      required: *id062
-      properties: *id063
-      example: *id064
-    RentAmendmentsPatch:
-      type: object
-      minProperties: 1
-      additionalProperties: false
-      properties: *id063
-      example: *id065
+          nullable: true
+        rent_amount:
+          type: number
+          maximum: 9999999999999.99
+          multipleOf: 0.01
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        deposit_amount:
+          type: number
+          maximum: 9999999999999.99
+          multipleOf: 0.01
+          minimum: 0
+          exclusiveMinimum: true
+          nullable: true
+        end_at:
+          type: string
+          description: Локальные дата и время ISO 8601 без смещения часового пояса. Должны быть позже start_at.
+          example: '2027-12-01T12:00:00'
+          nullable: true
+        rent_period:
+          type: string
+          enum:
+            - hourly
+            - daily
+            - monthly
+            - null
+          nullable: true
+      anyOf:
+        - required:
+            - rent_amount
+        - required:
+            - deposit_amount
+        - required:
+            - end_at
+        - required:
+            - rent_period
+      example:
+        rent_id: 6
+        description: Повышение арендной платы
+        rent_amount: 35000
     RentAmendmentsPage:
       type: object
       required:
@@ -4546,7 +5632,7 @@ components:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/RentAmendments"
+            $ref: '#/components/schemas/RentAmendments'
         page:
           type: integer
           minimum: 0
@@ -4570,6 +5656,7 @@ components:
         - amount
         - type
         - direction
+        - status
       properties:
         payment_id:
           type: integer
@@ -4591,6 +5678,13 @@ components:
         direction:
           type: string
           enum: *id067
+        status:
+          type: string
+          enum:
+            - pending
+            - confirmed
+          readOnly: true
+          description: Статус подтверждения платежа
         comment:
           type: string
     PaymentsCreate:
@@ -4840,14 +5934,6 @@ components:
           minimum: 0
     Requests:
       type: object
-      description: Представление ресурса requests
-      required:
-        - request_id
-        - flat_id
-        - tenant_id
-        - created_at
-        - description
-        - status
       properties:
         request_id:
           type: integer
@@ -4855,53 +5941,121 @@ components:
         flat_id:
           type: integer
           format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
         tenant_id:
           type: integer
           format: int64
-        created_at:
-          type: string
-          format: date-time
+          description: Идентификатор арендатора, к которому относится заявка; после создания не изменяется.
         description:
           type: string
           minLength: 1
+          description: Непустое описание заявки.
+        created_at:
+          type: string
+          format: date-time
+          description: Дата и время создания, LocalDateTime.
         status:
           type: string
-          enum: *id084
+          enum:
+            - new
+            - pending
+            - done
+            - rejected
         resolved_at:
           type: string
           format: date-time
-    RequestsCreate:
-      type: object
-      additionalProperties: false
-      required: &id086
+          nullable: true
+      example:
+        request_id: 1
+        flat_id: 6
+        tenant_id: 4
+        description: Протекает кран на кухне
+        created_at: "2026-12-30T15:00:00"
+        status: new
+        resolved_at: null
+      required:
+        - request_id
         - flat_id
         - tenant_id
+        - created_at
         - description
-      properties: &id087
+        - status
+    RequestsCreate:
+      type: object
+      properties:
         flat_id:
           type: integer
           format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
         tenant_id:
           type: integer
           format: int64
+          description: Идентификатор арендатора, к которому относится заявка; после создания не изменяется.
         description:
           type: string
-        status:
-          type: string
-          enum: *id084
-      example: *id085
+          minLength: 1
+          description: Непустое описание заявки.
+      example:
+        flat_id: 6
+        tenant_id: 4
+        description: Протекает кран на кухне
+      required:
+        - flat_id
+        - tenant_id
+        - description
     RequestsReplace:
       type: object
-      additionalProperties: false
-      required: *id086
-      properties: *id087
-      example: *id088
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+        tenant_id:
+          type: integer
+          format: int64
+          description: Идентификатор арендатора, к которому относится заявка; после создания не изменяется.
+        description:
+          type: string
+          minLength: 1
+          description: Непустое описание заявки.
+      example:
+        flat_id: 6
+        tenant_id: 4
+        description: Протекает кран на кухне
+      required:
+        - flat_id
+        - tenant_id
+        - description
     RequestsPatch:
       type: object
-      minProperties: 1
-      additionalProperties: false
-      properties: *id087
-      example: *id089
+      properties:
+        flat_id:
+          type: integer
+          format: int64
+          description: Идентификатор квартиры; после создания не изменяется.
+          nullable: true
+        tenant_id:
+          type: integer
+          format: int64
+          description: Идентификатор арендатора, к которому относится заявка; после создания не изменяется.
+          nullable: true
+        description:
+          type: string
+          minLength: 1
+          description: Непустое описание заявки.
+          nullable: true
+        status:
+          type: string
+          enum:
+            - new
+            - pending
+            - done
+            - rejected
+          description: Допустимый следующий статус заявки.
+          nullable: true
+      description: Отсутствующие поля и null игнорируются; принадлежность заявки неизменна.
+      example:
+        description: Уточнено описание
     RequestsPage:
       type: object
       required:
@@ -4928,6 +6082,93 @@ components:
         totalPages:
           type: integer
           minimum: 0
+    RequestMediaCreate:
+      type: object
+      properties:
+        request_id:
+          type: integer
+          format: int64
+          description: Идентификатор заявки.
+        file_url:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Непустая ссылка на медиафайл.
+        media_type:
+          type: string
+          enum:
+            - picture
+            - video
+      example:
+        request_id: 1
+        file_url: https://example.com/media/repair.jpg
+        media_type: picture
+      required:
+        - request_id
+        - file_url
+        - media_type
+    RequestMedia:
+      type: object
+      properties:
+        media_id:
+          type: integer
+          format: int64
+        request_id:
+          type: integer
+          format: int64
+          description: Идентификатор заявки.
+        file_url:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Непустая ссылка на медиафайл.
+        media_type:
+          type: string
+          enum:
+            - picture
+            - video
+        created_at:
+          type: string
+          format: date-time
+          description: Дата и время добавления, LocalDateTime.
+      example:
+        media_id: 1
+        request_id: 1
+        file_url: https://example.com/media/repair.jpg
+        media_type: picture
+        created_at: "2026-12-30T15:05:00"
+      required:
+        - media_id
+        - request_id
+        - file_url
+        - media_type
+        - created_at
+    RequestMediaPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequestMedia"
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
     Notifications:
       type: object
       description: Представление ресурса notifications
@@ -5042,13 +6283,19 @@ components:
           enum: *id054
     RequestsStatusChange:
       type: object
-      additionalProperties: false
-      required:
-        - status
       properties:
         status:
           type: string
-          enum: *id084
+          enum:
+            - new
+            - pending
+            - done
+            - rejected
+          description: Допустимый следующий статус заявки.
+      example:
+        status: pending
+      required:
+        - status
     NotificationsStatusChange:
       type: object
       additionalProperties: false
